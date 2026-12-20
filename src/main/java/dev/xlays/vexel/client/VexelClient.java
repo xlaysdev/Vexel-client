@@ -110,7 +110,7 @@ public final class VexelClient {
 
     private void onComputeFov(ViewportEvent.ComputeFov event) {
         if (zoom.isEnabled()) {
-            event.setFOV(event.getFOV() / zoom.factor());
+            event.setFOV((float) (event.getFOV() / zoom.factor()));
         }
     }
 }
