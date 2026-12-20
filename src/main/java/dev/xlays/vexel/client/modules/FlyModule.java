@@ -13,7 +13,6 @@ public final class FlyModule extends ClientModule {
 
     public FlyModule() {
         super("Fly", "Creative-style flight (client side; servers may correct it).", Category.MOVEMENT);
-        setKeyCode(71); // G
     }
 
     @Override

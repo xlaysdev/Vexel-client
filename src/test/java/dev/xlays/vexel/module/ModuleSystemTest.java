@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,8 +20,8 @@ class ModuleSystemTest {
         int enables;
         int disables;
 
-        TestModule(String name, boolean hold) {
-            super(name, "test", Category.MOVEMENT, false, hold);
+        TestModule(String name) {
+            super(name, "test", Category.MOVEMENT, false);
         }
 
         @Override
@@ -30,6 +32,30 @@ class ModuleSystemTest {
         @Override
         protected void onDisable() {
             disables++;
+        }
+    }
+
+    private static final class TestHud implements Configurable {
+        private boolean enabled;
+
+        @Override
+        public String name() {
+            return "Hud Thing";
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        @Override
+        public void setEnabled(boolean value) {
+            enabled = value;
+        }
+
+        @Override
+        public List<Setting> settings() {
+            return List.of();
         }
     }
 
@@ -47,80 +73,61 @@ class ModuleSystemTest {
     }
 
     @Test
-    void toggleKeyFlipsAndHoldKeyFollowsPress() {
+    void enableAndDisableHooksFireOnceAndListenersAreNotified() {
         ModuleManager manager = new ModuleManager();
-        TestModule toggle = new TestModule("Toggle", false);
-        TestModule hold = new TestModule("Hold", true);
-        toggle.setKeyCode(70);
-        hold.setKeyCode(71);
-        manager.register(toggle);
-        manager.register(hold);
+        TestModule module = new TestModule("Thing");
+        List<String> seen = new ArrayList<>();
+        manager.addToggleListener(m -> seen.add(m.name() + ":" + m.isEnabled()));
+        manager.register(module);
 
-        assertTrue(manager.handleKey(70, true));
-        assertTrue(toggle.isEnabled());
-        assertFalse(manager.handleKey(70, false), "releasing a toggle key reacts to nothing");
-        assertTrue(toggle.isEnabled(), "release must not toggle a toggle module");
-        manager.handleKey(70, true);
-        assertFalse(toggle.isEnabled());
+        module.setEnabled(true);
+        module.setEnabled(true);
+        module.toggle();
 
-        manager.handleKey(71, true);
-        assertTrue(hold.isEnabled());
-        manager.handleKey(71, false);
-        assertFalse(hold.isEnabled());
-        assertEquals(1, hold.enables);
-        assertEquals(1, hold.disables);
-        assertFalse(manager.handleKey(Module.NO_KEY, true));
+        assertEquals(1, module.enables);
+        assertEquals(1, module.disables);
+        assertEquals(List.of("Thing:true", "Thing:false"), seen);
     }
 
     @Test
     void duplicateNamesAreRejected() {
         ModuleManager manager = new ModuleManager();
-        manager.register(new TestModule("Same", false));
-        assertThrows(IllegalArgumentException.class, () -> manager.register(new TestModule("same", false)));
+        manager.register(new TestModule("Same"));
+        assertThrows(IllegalArgumentException.class, () -> manager.register(new TestModule("same")));
     }
 
     @Test
-    void configRoundTrip(@TempDir Path dir) throws IOException {
+    void configRoundTripCoversModulesAndHud(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("nested/vexel.properties");
 
-        ModuleManager first = new ModuleManager();
-        TestModule a = new TestModule("Alpha Mod", false);
-        TestModule h = new TestModule("Held", true);
-        first.register(a);
-        first.register(h);
+        TestModule a = new TestModule("Alpha Mod");
+        TestHud h = new TestHud();
         a.setEnabled(true);
-        a.setKeyCode(82);
         a.amount.set(4.25);
         a.flag.set(true);
         h.setEnabled(true);
-        ConfigStore.save(first, file);
+        ConfigStore.save(file, List.of(a), List.of(h));
 
-        ModuleManager second = new ModuleManager();
-        TestModule a2 = new TestModule("Alpha Mod", false);
-        TestModule h2 = new TestModule("Held", true);
-        second.register(a2);
-        second.register(h2);
-        ConfigStore.load(second, file);
+        TestModule a2 = new TestModule("Alpha Mod");
+        TestHud h2 = new TestHud();
+        ConfigStore.load(file, List.of(a2), List.of(h2));
 
         assertTrue(a2.isEnabled());
-        assertEquals(82, a2.keyCode());
         assertEquals(4.25, a2.amount.get());
         assertTrue(a2.flag.get());
-        assertFalse(h2.isEnabled(), "hold modules never start enabled");
+        assertTrue(h2.isEnabled());
     }
 
     @Test
     void loadIgnoresMissingFileAndGarbage(@TempDir Path dir) throws IOException {
-        ModuleManager manager = new ModuleManager();
-        TestModule a = new TestModule("Alpha", false);
-        manager.register(a);
-        ConfigStore.load(manager, dir.resolve("missing.properties"));
+        TestModule a = new TestModule("Alpha");
+        ConfigStore.load(dir.resolve("missing.properties"), List.of(a), List.of());
 
         Path bad = dir.resolve("bad.properties");
-        Files.writeString(bad, "alpha.key=abc\nalpha.setting.amount=zzz\nunknown.enabled=true\n");
-        ConfigStore.load(manager, bad);
-        assertEquals(Module.NO_KEY, a.keyCode());
+        Files.writeString(bad, "module.alpha.setting.amount=zzz\nmodule.unknown.enabled=true\n");
+        ConfigStore.load(bad, List.of(a), List.of());
         assertEquals(2.0, a.amount.get());
+        assertFalse(a.isEnabled());
     }
 
     @Test
@@ -137,5 +144,17 @@ class ModuleSystemTest {
         assertEquals(1.0, diagonal, 1e-9);
         assertEquals(0.0, MoveMath.direction(0, 0, 45)[0]);
         assertEquals(0.0, MoveMath.direction(Double.NaN, 1, 0)[1]);
+    }
+
+    @Test
+    void compassFollowsMinecraftYaw() {
+        assertEquals("South", Compass.direction(0));
+        assertEquals("West", Compass.direction(90));
+        assertEquals("North", Compass.direction(180));
+        assertEquals("East", Compass.direction(-90));
+        assertEquals("East", Compass.direction(270));
+        assertEquals("North-East", Compass.direction(-135));
+        assertEquals("South", Compass.direction(360));
+        assertEquals("Unknown", Compass.direction(Double.NaN));
     }
 }

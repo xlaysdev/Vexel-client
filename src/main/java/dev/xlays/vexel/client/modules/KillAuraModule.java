@@ -20,7 +20,6 @@ public final class KillAuraModule extends ClientModule {
 
     public KillAuraModule() {
         super("KillAura", "Automatically attacks the nearest target in range.", Category.COMBAT);
-        setKeyCode(82); // R
     }
 
     @Override

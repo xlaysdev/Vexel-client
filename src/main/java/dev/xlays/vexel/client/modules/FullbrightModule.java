@@ -11,7 +11,6 @@ import net.minecraft.world.effect.MobEffects;
 public final class FullbrightModule extends ClientModule {
     public FullbrightModule() {
         super("Fullbright", "See in the dark.", Category.RENDER);
-        setKeyCode(66); // B
     }
 
     @Override
