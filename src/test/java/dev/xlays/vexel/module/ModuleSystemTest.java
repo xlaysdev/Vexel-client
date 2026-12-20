@@ -58,7 +58,7 @@ class ModuleSystemTest {
 
         assertTrue(manager.handleKey(70, true));
         assertTrue(toggle.isEnabled());
-        assertTrue(manager.handleKey(70, false));
+        assertFalse(manager.handleKey(70, false), "releasing a toggle key reacts to nothing");
         assertTrue(toggle.isEnabled(), "release must not toggle a toggle module");
         manager.handleKey(70, true);
         assertFalse(toggle.isEnabled());
