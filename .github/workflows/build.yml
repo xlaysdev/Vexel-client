@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
@@ -55,7 +55,15 @@ jobs:
           echo "Building version ${version}"
 
       - name: Resolve dependencies
-        run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" dependencies --configuration compileClasspath
+        shell: bash
+        run: |
+          # Maven Central occasionally answers 429; retry the download a few times.
+          n=0
+          until gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" dependencies --configuration compileClasspath; do
+            n=$((n+1))
+            if [ "$n" -ge 3 ]; then echo "Dependency resolution failed after $n attempts"; exit 1; fi
+            echo "Attempt $n failed, retrying in 30s"; sleep 30
+          done
 
       - name: Compile
         run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" classes

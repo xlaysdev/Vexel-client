@@ -1,6 +1,7 @@
 package dev.xlays.vexel;
 
 import com.mojang.logging.LogUtils;
+import dev.xlays.vexel.client.VexelClient;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,6 +18,7 @@ public final class Vexel {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     private final ModContainer container;
+    private VexelClient client;
 
     public Vexel(IEventBus modEventBus, ModContainer container) {
         this.container = container;
@@ -30,5 +32,6 @@ public final class Vexel {
                 .map(c -> c.getModInfo().getVersion().toString())
                 .orElse("unknown");
         LOGGER.info(VexelInfo.banner(container.getModInfo().getDisplayName(), modVersion, minecraftVersion));
+        client = new VexelClient();
     }
 }
