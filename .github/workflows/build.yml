@@ -1,0 +1,141 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # One place to change when the Gradle version moves. No wrapper jar is
+  # committed, so CI provisions Gradle itself through setup-gradle.
+  GRADLE_VERSION: "8.14.3"
+  JAVA_VERSION: "21"
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle (with dependency and build cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Work out the version
+        id: meta
+        shell: bash
+        run: |
+          base=$(grep -E '^mod_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${base}-build.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Building version ${version}"
+
+      - name: Resolve dependencies
+        run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" dependencies --configuration compileClasspath
+
+      - name: Compile
+        run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" classes
+
+      - name: Run tests
+        run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" test
+
+      - name: Build JAR
+        run: gradle --no-daemon -Pmod_version="${{ steps.meta.outputs.version }}" build -x test
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexel-${{ steps.meta.outputs.version }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: vexel-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Compose release notes
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mc=$(grep -E '^minecraft_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+          neo=$(grep -E '^neo_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+          jar=$(basename "$(ls dist/*.jar | head -n1)")
+          {
+            echo "# Vexel ${VERSION}"
+            echo
+            echo "- **Version:** ${VERSION}"
+            echo "- **Minecraft:** ${mc}"
+            echo "- **Loader:** NeoForge ${neo} (built against; any NeoForge 21.11.x should load it)"
+            echo "- **Java:** 21"
+            echo "- **Build status:** passed (compile, tests and packaging succeeded for commit ${GITHUB_SHA::7})"
+            echo
+            echo "## Release notes"
+            echo
+            awk -v v="${VERSION}" '
+              $0 ~ "^## \\[" v "\\]" { on=1; next }
+              on && /^## \[/ { exit }
+              on { print }
+            ' CHANGELOG.md > section.md
+            if [ -s section.md ]; then cat section.md; else echo "See CHANGELOG.md."; fi
+            echo
+            echo "## Installation"
+            echo
+            echo "1. Install Minecraft ${mc} with NeoForge ${neo%.*}.x and Java 21."
+            echo "2. Download \`${jar}\` from the assets below."
+            echo "3. Put the JAR in your \`.minecraft/mods\` folder."
+            echo "4. Start the NeoForge ${mc} profile. This mod is client-side only."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          files: dist/*.jar
+          fail_on_unmatched_files: true
