@@ -56,7 +56,9 @@ class MathTest {
 
         List<double[]> stopped = TrajectoryMath.simulate(0, 0, 0, 1, 0, 0, 0.05, 0.99, 50,
                 (x0, y0, z0, x1, y1, z1) -> x1 >= 3);
-        assertEquals(4, stopped.size());
+        // x after each step is 1, 1.99, 2.9701, 3.9404: the fourth step crosses 3, so start + 4 points.
+        assertEquals(5, stopped.size());
+        assertTrue(stopped.get(4)[0] >= 3 && stopped.get(3)[0] < 3, "the last point is the impact step");
     }
 
     @Test
