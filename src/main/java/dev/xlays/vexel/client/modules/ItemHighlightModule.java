@@ -28,6 +28,12 @@ public final class ItemHighlightModule extends ClientModule {
         for (int slot = 0; slot < SLOTS; slot++) {
             ItemStack current = mc.player.getInventory().getItem(slot);
             ItemStack before = previous[slot];
+            boolean changed = before == null
+                    || before.getCount() != current.getCount()
+                    || !ItemStack.isSameItemSameComponents(before, current);
+            if (!changed) {
+                continue;
+            }
             if (before != null && !current.isEmpty()) {
                 boolean gained = before.isEmpty()
                         || !ItemStack.isSameItemSameComponents(before, current)

@@ -13,16 +13,29 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** One-block holes whose floor and four walls are bedrock (green) or other blast-resistant blocks (yellow). */
+/**
+ * One-block holes whose floor and four walls are bedrock (green) or other blast-resistant blocks
+ * (yellow). The scan covers one X slab per tick and reuses mutable positions, so it adds no
+ * visible spike.
+ */
 public final class HoleEspModule extends ClientModule {
     private record Hole(BlockPos pos, boolean allBedrock) {
     }
 
-    private static final int SCAN_INTERVAL_TICKS = 10;
+    private static final Direction[] SIDES = {
+        Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST
+    };
+    private static final int TICKS_BETWEEN_SCANS = 10;
 
     private final NumberSetting radius = add(new NumberSetting("Radius", 8, 2, 16));
-    private volatile List<Hole> holes = List.of();
-    private int ticks;
+    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+    private final List<Hole> building = new ArrayList<>();
+    private List<Hole> holes = List.of();
+    private BlockPos cycleOrigin = BlockPos.ZERO;
+    private int cycleRadius;
+    private int slab = Integer.MIN_VALUE;
+    private int idleTicks;
 
     public HoleEspModule() {
         super("HoleESP", "Highlights safe one-block holes.", Category.RENDER);
@@ -30,38 +43,55 @@ public final class HoleEspModule extends ClientModule {
 
     @Override
     public void onTick(Minecraft mc) {
-        if (mc.level == null || mc.player == null || ticks++ % SCAN_INTERVAL_TICKS != 0) {
+        if (mc.level == null || mc.player == null) {
             return;
         }
-        BlockPos origin = mc.player.blockPosition();
-        int r = radius.getInt();
-        List<Hole> result = new ArrayList<>();
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -3; dy <= 3; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    BlockPos pos = origin.offset(dx, dy, dz);
-                    if (!mc.level.getBlockState(pos).isAir() || !mc.level.getBlockState(pos.above()).isAir()) {
-                        continue;
+        if (slab == Integer.MIN_VALUE) {
+            if (idleTicks++ < TICKS_BETWEEN_SCANS) {
+                return;
+            }
+            idleTicks = 0;
+            cycleOrigin = mc.player.blockPosition();
+            cycleRadius = radius.getInt();
+            slab = -cycleRadius;
+            building.clear();
+        }
+        scanSlab(mc, slab);
+        slab++;
+        if (slab > cycleRadius) {
+            holes = new ArrayList<>(building);
+            building.clear();
+            slab = Integer.MIN_VALUE;
+        }
+    }
+
+    private void scanSlab(Minecraft mc, int dx) {
+        for (int dy = -3; dy <= 3; dy++) {
+            for (int dz = -cycleRadius; dz <= cycleRadius; dz++) {
+                pos.set(cycleOrigin.getX() + dx, cycleOrigin.getY() + dy, cycleOrigin.getZ() + dz);
+                if (!mc.level.getBlockState(pos).isAir()) {
+                    continue;
+                }
+                probe.set(pos).move(Direction.UP);
+                if (!mc.level.getBlockState(probe).isAir()) {
+                    continue;
+                }
+                boolean allSafe = true;
+                boolean allBedrock = true;
+                for (Direction side : SIDES) {
+                    probe.set(pos).move(side);
+                    BlockState state = mc.level.getBlockState(probe);
+                    if (!isBlastResistant(state)) {
+                        allSafe = false;
+                        break;
                     }
-                    BlockPos[] around = {pos.below(), pos.relative(Direction.NORTH), pos.relative(Direction.SOUTH),
-                        pos.relative(Direction.EAST), pos.relative(Direction.WEST)};
-                    boolean allSafe = true;
-                    boolean allBedrock = true;
-                    for (BlockPos neighbor : around) {
-                        BlockState state = mc.level.getBlockState(neighbor);
-                        if (!isBlastResistant(state)) {
-                            allSafe = false;
-                            break;
-                        }
-                        allBedrock &= state.is(Blocks.BEDROCK);
-                    }
-                    if (allSafe) {
-                        result.add(new Hole(pos, allBedrock));
-                    }
+                    allBedrock &= state.is(Blocks.BEDROCK);
+                }
+                if (allSafe) {
+                    building.add(new Hole(pos.immutable(), allBedrock));
                 }
             }
         }
-        holes = result;
     }
 
     private static boolean isBlastResistant(BlockState state) {
@@ -81,5 +111,7 @@ public final class HoleEspModule extends ClientModule {
     @Override
     protected void onDisable() {
         holes = List.of();
+        building.clear();
+        slab = Integer.MIN_VALUE;
     }
 }

@@ -57,20 +57,32 @@ public final class Projection {
 
     /** Returns {x, y} in pixels (y grows downward), or null if the point is behind the camera or not finite. */
     public double[] project(double x, double y, double z) {
+        double[] out = new double[2];
+        return project(x, y, z, out) ? out : null;
+    }
+
+    /**
+     * Same as {@link #project(double, double, double)} but writes into {@code out} (length 2) so
+     * hot paths do not allocate. Returns false, leaving {@code out} unspecified, if there is no
+     * valid screen position.
+     */
+    public boolean project(double x, double y, double z, double[] out) {
         double dx = x - cx;
         double dy = y - cy;
         double dz = z - cz;
         double depth = dx * fx + dy * fy + dz * fz;
         if (!Double.isFinite(depth) || depth < NEAR) {
-            return null;
+            return false;
         }
         double right = dx * rx + dy * ry + dz * rz;
         double up = dx * ux + dy * uy + dz * uz;
         double sx = halfWidth + (right / depth) * (focal / aspect) * halfWidth;
         double sy = halfHeight - (up / depth) * focal * halfHeight;
         if (!Double.isFinite(sx) || !Double.isFinite(sy)) {
-            return null;
+            return false;
         }
-        return new double[] {sx, sy};
+        out[0] = sx;
+        out[1] = sy;
+        return true;
     }
 }
