@@ -38,24 +38,20 @@ jobs:
             echo "=== $1 /$2/"
             javap -p -cp "$MC" "$1" 2>&1 | grep -E "$2" || echo "(no match)"
           }
-          show net.minecraft.world.entity.Entity 'void turn|isCurrentlyGlowing|stuckSpeedMultiplier|setYRot|setXRot'
-          show net.minecraft.client.Camera 'setup|setPosition|setRotation|position\(|getPosition|yRot|xRot|detached|Camera\('
-          show net.minecraft.client.multiplayer.ClientPacketListener 'handleSetEntityMotion|handleExplosion|handleMoveEntity'
-          show net.minecraft.world.level.block.Block 'shouldRenderFace'
-          show net.minecraft.client.renderer.LevelRenderer 'allChanged'
-          show net.minecraft.client.multiplayer.MultiPlayerGameMode 'destroyDelay|useItemOn|startDestroyBlock|continueDestroyBlock|destroyBlock|useItem\(|attack\('
-          show net.minecraft.client.player.LocalPlayer 'aiStep|isUsingItem|sendPosition|input|jumpFromGround'
-          show net.minecraft.client.player.ClientInput '.'
-          show net.minecraft.client.player.KeyboardInput '.'
-          show com.mojang.blaze3d.platform.InputConstants 'isKeyDown'
-          show com.mojang.blaze3d.platform.Window 'getWindow|handle'
-          show net.minecraft.client.Minecraft 'getFps|rightClickDelay|getWindow|getDeltaTracker|levelRenderer'
-          show net.minecraft.client.renderer.GameRenderer 'bobHurt|bobView|getFov|renderLevel|pick'
-          show net.minecraft.client.renderer.entity.EntityRenderer 'extractRenderState|appearsGlowing|getTeamColor|shouldShowName'
-          show net.minecraft.client.renderer.entity.state.EntityRenderState 'appearsGlowing|outline|Glowing'
-          show net.minecraft.world.entity.LivingEntity 'noJumpDelay|jumpFromGround|isUsingItem'
-          show net.minecraft.client.multiplayer.MultiPlayerGameMode 'destroyDelay|destroyProgress'
-          show net.minecraft.client.Options 'keyUp|keyDown|keyLeft|keyRight|keyJump|keyShift|keySprint|keyAttack|keyUse'
+          show net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket '.'
+          show net.minecraft.world.entity.player.Input '.'
+          show net.minecraft.client.KeyMapping 'getKey|isDown|setDown|key|Key'
+          show net.minecraft.client.Minecraft 'shouldEntityAppearGlowing'
+          show net.minecraft.world.entity.Entity 'getTeamColor|isCurrentlyGlowing'
+          show net.minecraft.client.Camera 'isDetached|getEntity|entity'
+          show net.minecraft.world.entity.player.Player 'getAbilities|isCreative'
+          show net.minecraft.world.phys.BlockHitResult 'BlockHitResult\('
+          show net.minecraft.client.player.LocalPlayer 'getYRot|isSneaking|isMovingSlowly|hasEnoughFoodToStartSprinting|canStartSprinting|isSlowDueToUsingItem'
+          mkdir -p /tmp/mc && unzip -q -o "$MC" 'net/minecraft/*' -d /tmp/mc
+          for needle in shouldRenderFace isCurrentlyGlowing shouldEntityAppearGlowing bobHurt; do
+            echo "=== classes referencing $needle"
+            grep -rl --binary-files=text "$needle" /tmp/mc | sed 's#/tmp/mc/##' | head -15
+          done
           echo "=== LocalPlayer.aiStep calls to isUsingItem"
           javap -p -c -cp "$MC" net.minecraft.client.player.LocalPlayer 2>&1 | grep -nE 'isUsingItem|void aiStep|void applyInput|modifyInput' | head -20
           echo "=== Mixin version"
