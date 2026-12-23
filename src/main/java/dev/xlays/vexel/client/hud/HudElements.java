@@ -11,10 +11,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 
 /** The built-in HUD elements. Each one is a small class that only produces text lines. */
@@ -27,6 +31,7 @@ public final class HudElements {
         manager.addToggleListener(notifications::push);
         return List.of(
                 new Watermark(),
+                new FpsCounter(),
                 new ActiveModules(manager),
                 new Coordinates(),
                 new Direction(),
@@ -34,6 +39,9 @@ public final class HudElements {
                 new ServerInfo(),
                 new Ping(),
                 new TargetInfo(),
+                new PotionEffects(),
+                new ArmorStatus(),
+                new InventoryViewer(),
                 notifications);
     }
 
@@ -183,6 +191,111 @@ public final class HudElements {
                 out.add(entry.text());
             }
             return out;
+        }
+    }
+
+    static final class FpsCounter extends HudElement {
+        FpsCounter() {
+            super("FPS", "Frames per second.", Anchor.TOP_LEFT, true);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            return List.of("FPS " + mc.getFps());
+        }
+    }
+
+    static final class PotionEffects extends HudElement {
+        PotionEffects() {
+            super("Potion Effects", "Active effects with time left.", Anchor.TOP_LEFT, false);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            LocalPlayer p = mc.player;
+            if (p == null) {
+                return List.of();
+            }
+            List<String> out = new ArrayList<>();
+            for (MobEffectInstance effect : p.getActiveEffects()) {
+                String name = effect.getEffect().value().getDisplayName().getString();
+                String time;
+                if (effect.isInfiniteDuration()) {
+                    time = "inf";
+                } else {
+                    int seconds = effect.getDuration() / 20;
+                    time = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+                }
+                out.add(name + " " + (effect.getAmplifier() + 1) + "  " + time);
+            }
+            return out;
+        }
+    }
+
+    /** Worn armor with durability bars, in a column on the right edge. */
+    static final class ArmorStatus extends HudElement {
+        private static final EquipmentSlot[] PARTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+
+        ArmorStatus() {
+            super("Armor Status", "Worn armor with durability.", Anchor.TOP_RIGHT, false);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            return List.of();
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, Minecraft mc, int width, int height) {
+            LocalPlayer p = mc.player;
+            if (p == null) {
+                return;
+            }
+            int x = width - 22;
+            int y = height / 2 - 36;
+            for (EquipmentSlot part : PARTS) {
+                ItemStack stack = p.getItemBySlot(part);
+                if (!stack.isEmpty()) {
+                    graphics.renderItem(stack, x, y);
+                    graphics.renderItemDecorations(mc.font, stack, x, y);
+                }
+                y += 18;
+            }
+        }
+    }
+
+    /** Your 27 main-inventory slots under the top edge. Drawing items every frame costs FPS, so it is off by default. */
+    static final class InventoryViewer extends HudElement {
+        InventoryViewer() {
+            super("Inventory Viewer", "Shows your main inventory on screen.", Anchor.TOP_LEFT, false);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            return List.of();
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, Minecraft mc, int width, int height) {
+            LocalPlayer p = mc.player;
+            if (p == null) {
+                return;
+            }
+            int left = width / 2 - 81;
+            int top = 22;
+            graphics.fill(left - 2, top - 2, left + 164, top + 56, 0x90000000);
+            for (int i = 0; i < 27; i++) {
+                ItemStack stack = p.getInventory().getItem(9 + i);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                int x = left + (i % 9) * 18;
+                int y = top + (i / 9) * 18;
+                graphics.renderItem(stack, x, y);
+                graphics.renderItemDecorations(mc.font, stack, x, y);
+            }
         }
     }
 }

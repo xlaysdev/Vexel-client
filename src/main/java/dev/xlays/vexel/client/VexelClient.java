@@ -4,6 +4,22 @@ import dev.xlays.vexel.Vexel;
 import dev.xlays.vexel.client.hud.HudElement;
 import dev.xlays.vexel.client.hud.HudElements;
 import dev.xlays.vexel.client.hud.HudRenderer;
+import dev.xlays.vexel.client.modules.AntiWebModule;
+import dev.xlays.vexel.client.modules.AutoArmorModule;
+import dev.xlays.vexel.client.modules.AutoEatModule;
+import dev.xlays.vexel.client.modules.AutoFishModule;
+import dev.xlays.vexel.client.modules.AutoJumpModule;
+import dev.xlays.vexel.client.modules.AutoReplenishModule;
+import dev.xlays.vexel.client.modules.ChestSwapModule;
+import dev.xlays.vexel.client.modules.ElytraFlyModule;
+import dev.xlays.vexel.client.modules.FastUseModule;
+import dev.xlays.vexel.client.modules.GlideModule;
+import dev.xlays.vexel.client.modules.NoFallModule;
+import dev.xlays.vexel.client.modules.NoJumpDelayModule;
+import dev.xlays.vexel.client.modules.ReachModule;
+import dev.xlays.vexel.client.modules.SafeWalkModule;
+import dev.xlays.vexel.client.modules.SpiderModule;
+import dev.xlays.vexel.client.modules.StrafeModule;
 import dev.xlays.vexel.client.modules.AmbienceModule;
 import dev.xlays.vexel.client.modules.BetterTooltipsModule;
 import dev.xlays.vexel.client.modules.BlockEspModule;
@@ -32,6 +48,7 @@ import dev.xlays.vexel.client.modules.StepModule;
 import dev.xlays.vexel.client.modules.TriggerbotModule;
 import dev.xlays.vexel.client.modules.ZoomModule;
 import dev.xlays.vexel.client.render.RenderContext;
+import dev.xlays.vexel.client.ui.MegaScreen;
 import dev.xlays.vexel.module.ConfigStore;
 import dev.xlays.vexel.module.Module;
 import dev.xlays.vexel.module.ModuleManager;
@@ -65,6 +82,7 @@ public final class VexelClient {
     public VexelClient() {
         manager.register(new KillAuraModule());
         manager.register(new TriggerbotModule());
+        manager.register(new ReachModule());
 
         manager.register(new FlyModule());
         manager.register(new SpeedModule());
@@ -74,6 +92,15 @@ public final class VexelClient {
         manager.register(new ParkourModule());
         manager.register(new ReverseStepModule());
         manager.register(new AutoWalkModule());
+        manager.register(new SpiderModule());
+        manager.register(new GlideModule());
+        manager.register(new AutoJumpModule());
+        manager.register(new StrafeModule());
+        manager.register(new SafeWalkModule());
+        manager.register(new ElytraFlyModule());
+        manager.register(new NoFallModule());
+        manager.register(new NoJumpDelayModule());
+        manager.register(new AntiWebModule());
 
         manager.register(new FullbrightModule());
         manager.register(zoom);
@@ -90,8 +117,14 @@ public final class VexelClient {
         manager.register(new AmbienceModule());
 
         manager.register(new AutoRespawnModule());
+        manager.register(new AutoFishModule());
         manager.register(new AutoTotemModule());
         manager.register(new AutoToolModule());
+        manager.register(new AutoEatModule());
+        manager.register(new AutoArmorModule());
+        manager.register(new AutoReplenishModule());
+        manager.register(new ChestSwapModule());
+        manager.register(new FastUseModule());
 
         manager.register(new AutoMineModule());
 
@@ -121,7 +154,7 @@ public final class VexelClient {
     private void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getAction() == GLFW.GLFW_PRESS && event.getKey() == MENU_KEY && mc.screen == null) {
-            mc.setScreen(new ModulesScreen(manager, hud, this::save));
+            mc.setScreen(new MegaScreen(manager, hud, this::save));
         }
     }
 

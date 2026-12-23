@@ -52,6 +52,23 @@ public final class NumberSetting implements Setting {
         return true;
     }
 
+    /** Position of the value inside its range, 0 to 1. Used by sliders. */
+    public double fraction() {
+        return max == min ? 0.0 : (value - min) / (max - min);
+    }
+
+    /** Sets the value from a slider position; non-finite input is ignored. */
+    public void setFraction(double fraction) {
+        if (Double.isFinite(fraction)) {
+            set(min + Math.max(0.0, Math.min(1.0, fraction)) * (max - min));
+        }
+    }
+
+    /** Short text for the menu: whole numbers for wide ranges, two decimals otherwise. */
+    public String display() {
+        return String.format(java.util.Locale.ROOT, (max - min) >= 20 ? "%.0f" : "%.2f", value);
+    }
+
     private double clamp(double v) {
         return Math.max(min, Math.min(max, v));
     }

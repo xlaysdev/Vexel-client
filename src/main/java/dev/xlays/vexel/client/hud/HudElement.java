@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** A piece of on-screen information. Managed separately from modules. */
 public abstract class HudElement implements Configurable {
@@ -64,4 +65,8 @@ public abstract class HudElement implements Configurable {
 
     /** Text lines to draw at this element's anchor. Return an empty list when there is nothing to show. */
     public abstract List<String> lines(Minecraft mc);
+
+    /** Custom drawing (item icons and the like), called every frame while the element is enabled. */
+    public void draw(GuiGraphics graphics, Minecraft mc, int width, int height) {
+    }
 }

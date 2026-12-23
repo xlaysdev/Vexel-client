@@ -65,5 +65,11 @@ public final class HudRenderer {
                 y += step;
             }
         }
+
+        for (HudElement element : elements) {
+            if (element.isEnabled()) {
+                element.draw(graphics, mc, width, height);
+            }
+        }
     }
 }

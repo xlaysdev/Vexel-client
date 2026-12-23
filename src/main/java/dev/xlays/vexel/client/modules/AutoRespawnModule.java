@@ -7,7 +7,7 @@ import net.minecraft.client.player.LocalPlayer;
 
 public final class AutoRespawnModule extends ClientModule {
     public AutoRespawnModule() {
-        super("AutoRespawn", "Respawns immediately after dying.", Category.PLAYER);
+        super("AutoRespawn", "Respawns immediately after dying.", Category.MISC);
     }
 
     @Override
