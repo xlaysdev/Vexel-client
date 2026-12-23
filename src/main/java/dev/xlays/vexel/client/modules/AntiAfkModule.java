@@ -2,14 +2,16 @@ package dev.xlays.vexel.client.modules;
 
 import dev.xlays.vexel.client.ClientModule;
 import dev.xlays.vexel.module.Category;
+import dev.xlays.vexel.module.BoolSetting;
 import dev.xlays.vexel.module.NumberSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 
-/** Swings your arm and turns your head a little every so often so idle-kick timers reset. */
+/** Swings your arm every so often so idle-kick timers reset. Head turn is optional (off by default) because it snaps your camera. */
 public final class AntiAfkModule extends ClientModule {
     private final NumberSetting seconds = add(new NumberSetting("Interval Seconds", 20, 5, 120));
+    private final BoolSetting turnHead = add(new BoolSetting("Turn Head", false));
     private int ticks;
     private boolean left;
 
@@ -28,7 +30,9 @@ public final class AntiAfkModule extends ClientModule {
         }
         ticks = 0;
         left = !left;
-        player.setYRot(player.getYRot() + (left ? -4.0f : 4.0f));
+        if (turnHead.get()) {
+            player.setYRot(player.getYRot() + (left ? -4.0f : 4.0f));
+        }
         player.swing(InteractionHand.MAIN_HAND);
     }
 }
