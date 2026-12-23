@@ -145,5 +145,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
           files: dist/*.jar
           fail_on_unmatched_files: true

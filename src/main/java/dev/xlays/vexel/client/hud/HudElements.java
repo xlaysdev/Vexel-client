@@ -3,6 +3,8 @@ package dev.xlays.vexel.client.hud;
 import dev.xlays.vexel.module.Compass;
 import dev.xlays.vexel.module.Module;
 import dev.xlays.vexel.module.ModuleManager;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** The built-in HUD elements. Each one is a small class that only produces text lines. */
 public final class HudElements {
@@ -32,6 +35,9 @@ public final class HudElements {
         return List.of(
                 new Watermark(),
                 new FpsCounter(),
+                new SpeedMeter(),
+                new Clock(),
+                new LastDeath(),
                 new ActiveModules(manager),
                 new Coordinates(),
                 new Direction(),
@@ -296,6 +302,74 @@ public final class HudElements {
                 graphics.renderItem(stack, x, y);
                 graphics.renderItemDecorations(mc.font, stack, x, y);
             }
+        }
+    }
+
+    static final class SpeedMeter extends HudElement {
+        private Vec3 last;
+        private long lastNanos;
+
+        SpeedMeter() {
+            super("Speed", "Your horizontal speed in blocks per second.", Anchor.TOP_LEFT, false);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            LocalPlayer p = mc.player;
+            if (p == null) {
+                last = null;
+                return List.of();
+            }
+            Vec3 now = p.position();
+            long t = System.nanoTime();
+            double perSecond = 0.0;
+            if (last != null && t > lastNanos) {
+                perSecond = Math.hypot(now.x - last.x, now.z - last.z) / ((t - lastNanos) / 1.0e9);
+            }
+            last = now;
+            lastNanos = t;
+            return List.of(String.format(Locale.ROOT, "Speed %.2f b/s", perSecond));
+        }
+    }
+
+    static final class Clock extends HudElement {
+        private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+        Clock() {
+            super("Clock", "Your computer's time.", Anchor.BOTTOM_RIGHT, false);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            return List.of(LocalTime.now().format(FORMAT));
+        }
+    }
+
+    /** Remembers where you last died so you can find your items. */
+    static final class LastDeath extends HudElement {
+        private Vec3 where;
+        private boolean wasDead;
+
+        LastDeath() {
+            super("Last Death", "Coordinates of your last death.", Anchor.BOTTOM_LEFT, true);
+        }
+
+        @Override
+        public List<String> lines(Minecraft mc) {
+            LocalPlayer p = mc.player;
+            if (p == null) {
+                return where == null ? List.of() : List.of(format());
+            }
+            boolean dead = p.isDeadOrDying();
+            if (dead && !wasDead) {
+                where = p.position();
+            }
+            wasDead = dead;
+            return where == null ? List.of() : List.of(format());
+        }
+
+        private String format() {
+            return String.format(Locale.ROOT, "Died at %.0f / %.0f / %.0f", where.x, where.y, where.z);
         }
     }
 }

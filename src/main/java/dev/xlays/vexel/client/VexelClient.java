@@ -1,6 +1,7 @@
 package dev.xlays.vexel.client;
 
 import dev.xlays.vexel.Vexel;
+import dev.xlays.vexel.client.hooks.Hooks;
 import dev.xlays.vexel.client.hud.HudElement;
 import dev.xlays.vexel.client.hud.HudElements;
 import dev.xlays.vexel.client.hud.HudRenderer;
@@ -20,6 +21,20 @@ import dev.xlays.vexel.client.modules.ReachModule;
 import dev.xlays.vexel.client.modules.SafeWalkModule;
 import dev.xlays.vexel.client.modules.SpiderModule;
 import dev.xlays.vexel.client.modules.StrafeModule;
+import dev.xlays.vexel.client.modules.AntiAfkModule;
+import dev.xlays.vexel.client.modules.FastBreakModule;
+import dev.xlays.vexel.client.modules.FlagModules;
+import dev.xlays.vexel.client.modules.FreeLookModule;
+import dev.xlays.vexel.client.modules.FreecamModule;
+import dev.xlays.vexel.client.modules.GlowModule;
+import dev.xlays.vexel.client.modules.HighJumpModule;
+import dev.xlays.vexel.client.modules.InventoryMoveModule;
+import dev.xlays.vexel.client.modules.JesusModule;
+import dev.xlays.vexel.client.modules.JetpackModule;
+import dev.xlays.vexel.client.modules.NukerModule;
+import dev.xlays.vexel.client.modules.ScaffoldModule;
+import dev.xlays.vexel.client.modules.SneakModule;
+import dev.xlays.vexel.client.modules.XRayModule;
 import dev.xlays.vexel.client.modules.AmbienceModule;
 import dev.xlays.vexel.client.modules.BetterTooltipsModule;
 import dev.xlays.vexel.client.modules.BlockEspModule;
@@ -83,6 +98,7 @@ public final class VexelClient {
         manager.register(new KillAuraModule());
         manager.register(new TriggerbotModule());
         manager.register(new ReachModule());
+        manager.register(new FlagModules.Velocity());
 
         manager.register(new FlyModule());
         manager.register(new SpeedModule());
@@ -101,9 +117,19 @@ public final class VexelClient {
         manager.register(new NoFallModule());
         manager.register(new NoJumpDelayModule());
         manager.register(new AntiWebModule());
+        manager.register(new FlagModules.NoSlow());
+        manager.register(new InventoryMoveModule());
+        manager.register(new JesusModule());
+        manager.register(new HighJumpModule());
+        manager.register(new JetpackModule());
 
         manager.register(new FullbrightModule());
         manager.register(zoom);
+        manager.register(new FreecamModule());
+        manager.register(new FreeLookModule());
+        manager.register(new XRayModule());
+        manager.register(new GlowModule());
+        manager.register(new FlagModules.NoHurtCam());
         manager.register(new EntityEspModule());
         manager.register(new StorageEspModule());
         manager.register(new BlockEspModule());
@@ -118,6 +144,7 @@ public final class VexelClient {
 
         manager.register(new AutoRespawnModule());
         manager.register(new AutoFishModule());
+        manager.register(new AntiAfkModule());
         manager.register(new AutoTotemModule());
         manager.register(new AutoToolModule());
         manager.register(new AutoEatModule());
@@ -125,8 +152,12 @@ public final class VexelClient {
         manager.register(new AutoReplenishModule());
         manager.register(new ChestSwapModule());
         manager.register(new FastUseModule());
+        manager.register(new SneakModule());
 
         manager.register(new AutoMineModule());
+        manager.register(new ScaffoldModule());
+        manager.register(new NukerModule());
+        manager.register(new FastBreakModule());
 
         hud = HudElements.createAll(manager);
 
@@ -179,19 +210,25 @@ public final class VexelClient {
         HudRenderer.render(event.getGuiGraphics(), mc, hud);
     }
 
-    /** World overlays are projected from the first-person view only. */
+    /** World overlays follow the Freecam / Free Look camera when one is active, otherwise first person only. */
     private void renderWorldOverlays(RenderGuiEvent.Post event, Minecraft mc) {
-        if (mc.player == null || mc.level == null || !mc.options.getCameraType().isFirstPerson()) {
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Hooks.CameraSource source = Hooks.camera;
+        Hooks.CameraState camera = source == null ? null : source.state(partial);
+        if (camera == null && !mc.options.getCameraType().isFirstPerson()) {
             return;
         }
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        var eye = mc.player.getEyePosition(partial);
+        var position = camera != null && camera.position() != null ? camera.position() : mc.player.getEyePosition(partial);
+        float yaw = camera != null ? camera.yaw() : mc.player.getViewYRot(partial);
+        float pitch = camera != null ? camera.pitch() : mc.player.getViewXRot(partial);
         Projection projection;
         try {
-            projection = new Projection(eye.x, eye.y, eye.z, mc.player.getViewYRot(partial),
-                    mc.player.getViewXRot(partial), lastFov, width, height);
+            projection = new Projection(position.x, position.y, position.z, yaw, pitch, lastFov, width, height);
         } catch (IllegalArgumentException e) {
             return;
         }

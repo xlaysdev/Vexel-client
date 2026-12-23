@@ -174,7 +174,7 @@ public final class MegaScreen extends Screen {
                     labels.add(new Label(text.name(), innerX + 2, y + 6));
                     EditBox box = new EditBox(font, innerX + labelWidth, y, innerW - labelWidth, WIDGET_H,
                             Component.literal(text.name()));
-                    box.setMaxLength(400);
+                    box.setMaxLength(800);
                     box.setValue(text.get());
                     box.setResponder(text::set);
                     addRenderableWidget(box);
