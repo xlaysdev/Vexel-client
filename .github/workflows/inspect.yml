@@ -1,0 +1,62 @@
+name: Inspect
+
+on:
+  push:
+    branches: [inspect]
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Download Minecraft and NeoForge
+        shell: bash
+        run: |
+          n=0
+          until gradle --no-daemon classes; do
+            n=$((n+1)); [ "$n" -ge 3 ] && exit 1; sleep 30
+          done
+      - name: Print signatures
+        shell: bash
+        run: |
+          MC=""
+          MIXIN=""
+          for j in $(find build "$HOME/.gradle" -name '*.jar' -size +1M 2>/dev/null); do
+            if [ -z "$MC" ] && unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/player/LocalPlayer.class'; then MC="$j"; fi
+            if [ -z "$MIXIN" ] && unzip -l "$j" 2>/dev/null | grep -q 'org/spongepowered/asm/mixin/Mixin.class'; then MIXIN="$j"; fi
+          done
+          echo "MC_JAR=$MC"
+          echo "MIXIN_JAR=$MIXIN"
+          show() { # class, regex
+            echo "=== $1 /$2/"
+            javap -p -cp "$MC" "$1" 2>&1 | grep -E "$2" || echo "(no match)"
+          }
+          show net.minecraft.world.entity.Entity 'void turn|isCurrentlyGlowing|stuckSpeedMultiplier|setYRot|setXRot'
+          show net.minecraft.client.Camera 'setup|setPosition|setRotation|position\(|getPosition|yRot|xRot|detached|Camera\('
+          show net.minecraft.client.multiplayer.ClientPacketListener 'handleSetEntityMotion|handleExplosion|handleMoveEntity'
+          show net.minecraft.world.level.block.Block 'shouldRenderFace'
+          show net.minecraft.client.renderer.LevelRenderer 'allChanged'
+          show net.minecraft.client.multiplayer.MultiPlayerGameMode 'destroyDelay|useItemOn|startDestroyBlock|continueDestroyBlock|destroyBlock|useItem\(|attack\('
+          show net.minecraft.client.player.LocalPlayer 'aiStep|isUsingItem|sendPosition|input|jumpFromGround'
+          show net.minecraft.client.player.ClientInput '.'
+          show net.minecraft.client.player.KeyboardInput '.'
+          show com.mojang.blaze3d.platform.InputConstants 'isKeyDown'
+          show com.mojang.blaze3d.platform.Window 'getWindow|handle'
+          show net.minecraft.client.Minecraft 'getFps|rightClickDelay|getWindow|getDeltaTracker|levelRenderer'
+          show net.minecraft.client.renderer.GameRenderer 'bobHurt|bobView|getFov|renderLevel|pick'
+          show net.minecraft.client.renderer.entity.EntityRenderer 'extractRenderState|appearsGlowing|getTeamColor|shouldShowName'
+          show net.minecraft.client.renderer.entity.state.EntityRenderState 'appearsGlowing|outline|Glowing'
+          show net.minecraft.world.entity.LivingEntity 'noJumpDelay|jumpFromGround|isUsingItem'
+          show net.minecraft.client.multiplayer.MultiPlayerGameMode 'destroyDelay|destroyProgress'
+          show net.minecraft.client.Options 'keyUp|keyDown|keyLeft|keyRight|keyJump|keyShift|keySprint|keyAttack|keyUse'
+          echo "=== LocalPlayer.aiStep calls to isUsingItem"
+          javap -p -c -cp "$MC" net.minecraft.client.player.LocalPlayer 2>&1 | grep -nE 'isUsingItem|void aiStep|void applyInput|modifyInput' | head -20
+          echo "=== Mixin version"
+          unzip -p "$MIXIN" META-INF/MANIFEST.MF 2>/dev/null | grep -iE 'version|title' | head -5
