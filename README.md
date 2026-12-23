@@ -23,6 +23,12 @@ Press **Right Shift** in game to open the menu. Pick a tab, click a module to sw
 `...` next to a module for its settings, and use **Prev / Next** at the bottom to change page. Settings
 are saved to `config/vexel.properties` when the menu closes. There are no per-module keybinds.
 
+Some modules only work with the mixin layer (Freecam, FreeLook, XRay, Glow, Velocity, NoSlow, NoHurtCam).
+If one of them does nothing, check `logs/latest.log` for a line about a Vexel mixin that did not apply.
+XRay works best together with Fullbright.
+
+Builds are pre-releases until they have been played in game; see the release notes for what was checked.
+
 ## Build
 
 Everything builds on GitHub Actions; nothing has to be installed locally.

@@ -2,26 +2,41 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each release section
-heading must look like `## [1.0.0]`, because the release workflow copies the
+heading must look like `## [1.0.0-beta.1]`, because the release workflow copies the
 section that matches the pushed tag into the GitHub Release notes.
 
 ## [Unreleased]
 
-### Added
-- Paged, tabbed menu (Right Shift): one tab per category plus HUD, Prev/Next page buttons, sliders and
-  toggles for module settings, no scrolling.
-- Movement: Spider, Glide, AutoJump, Strafe, SafeWalk, ElytraFly, NoFall, NoJumpDelay, AntiWeb.
-- Player: AutoEat, AutoArmor, AutoReplenish, ChestSwap, FastUse. Combat: Reach. Misc: AutoFish.
-- HUD: FPS, Potion Effects, Armor Status, Inventory Viewer.
-- Access transformers for LivingEntity.noJumpDelay, Entity.stuckSpeedMultiplier, Minecraft.rightClickDelay.
+## [1.0.0-beta.1]
 
-### Changed
-- Smoother rendering: lines are drawn as pixel runs, block scans are spread over ticks, HUD text is cached.
+First public build. It compiles and its unit tests pass on GitHub Actions, but it has not been
+played in game yet, which is why it is marked as a pre-release.
 
-## [1.0.0]
+### Menu
+- Press Right Shift for a tabbed, paged menu: one tab per category plus HUD, Prev / Next page
+  buttons instead of scrolling, sliders and toggles for module settings. There are no per-module keybinds.
+- Settings are saved to `config/vexel.properties` when the menu closes.
 
-### Added
-- Initial NeoForge client mod project for Minecraft 1.21.11.
-- GitHub Actions pipeline: build and test on push and pull request, manual runs,
-  JAR artifact upload, and automatic GitHub Releases for `v*` tags.
-- Unit-tested startup banner helper.
+### Modules
+- **Combat:** KillAura, Triggerbot, Reach, Velocity.
+- **Movement:** Fly, Speed, Sprint, Step, FastClimb, Parkour, ReverseStep, AutoWalk, Spider, Glide,
+  AutoJump, Strafe, SafeWalk, ElytraFly, NoFall, NoJumpDelay, AntiWeb, NoSlow, InventoryMove, Jesus,
+  HighJump, Jetpack.
+- **Render:** EntityESP, StorageESP, BlockESP, HoleESP, Tracers, Trajectories, Breadcrumbs, LogoutSpots,
+  ItemHighlight, BetterTooltips, Ambience, Fullbright, Zoom, Freecam, FreeLook, XRay, Glow, NoHurtCam.
+- **Player:** AutoTotem, AutoTool, AutoEat, AutoArmor, AutoReplenish, ChestSwap, FastUse, Sneak.
+- **World:** AutoMine, Scaffold, Nuker, FastBreak.
+- **Misc:** AutoRespawn, AutoFish, AntiAFK.
+- **HUD:** Watermark, FPS, Speed, Clock, Active Modules, Coordinates, Direction, Biome, Server Info, Ping,
+  Target Info, Potion Effects, Armor Status, Inventory Viewer, Last Death, Notifications.
+
+### Technical
+- Mixins for Freecam, FreeLook, XRay, Glow, Velocity, NoSlow and NoHurtCam. Their targets were checked
+  against the 1.21.11 jar, and the mixin config is non-required, so a target that does not match turns
+  that feature off instead of stopping the game.
+- Access transformers for `LivingEntity.noJumpDelay`, `Entity.stuckSpeedMultiplier`,
+  `Minecraft.rightClickDelay` and `MultiPlayerGameMode.destroyDelay`.
+- Rendering and scanning are tuned to avoid frame spikes (pixel-run lines, block scans spread over ticks,
+  cached HUD text).
+- GitHub Actions: build, test, JAR artifact, and automatic GitHub Releases for `v*` tags; tags with a
+  suffix such as `-beta.1` are published as pre-releases.
