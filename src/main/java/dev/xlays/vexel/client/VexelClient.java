@@ -44,6 +44,7 @@ import dev.xlays.vexel.client.modules.HoleEspModule;
 import dev.xlays.vexel.client.modules.ItemHighlightModule;
 import dev.xlays.vexel.client.modules.LogoutSpotsModule;
 import dev.xlays.vexel.client.modules.StorageEspModule;
+import dev.xlays.vexel.client.modules.StructureFinderModule;
 import dev.xlays.vexel.client.modules.TracersModule;
 import dev.xlays.vexel.client.modules.TrajectoriesModule;
 import dev.xlays.vexel.client.modules.AutoMineModule;
@@ -132,6 +133,7 @@ public final class VexelClient {
         manager.register(new FlagModules.NoHurtCam());
         manager.register(new EntityEspModule());
         manager.register(new StorageEspModule());
+        manager.register(new StructureFinderModule());
         manager.register(new BlockEspModule());
         manager.register(new HoleEspModule());
         manager.register(new TracersModule());

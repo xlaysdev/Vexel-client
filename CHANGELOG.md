@@ -7,6 +7,12 @@ section that matches the pushed tag into the GitHub Release notes.
 
 ## [Unreleased]
 
+### Added
+- StructureFinder (World): marks spawners, trial spawners, vaults and suspicious blocks in loaded chunks, with distance labels.
+
+### Changed
+- AntiAFK no longer turns your camera by default (new Turn Head option).
+
 ## [1.0.0-beta.1]
 
 First public build. It compiles and its unit tests pass on GitHub Actions, but it has not been
