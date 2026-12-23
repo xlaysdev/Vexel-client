@@ -17,6 +17,12 @@ A client-side NeoForge mod client for **Minecraft 1.21.11**.
 3. Put the JAR in your `.minecraft/mods` folder.
 4. Launch the NeoForge 1.21.11 profile.
 
+## Using it
+
+Press **Right Shift** in game to open the menu. Pick a tab, click a module to switch it on or off, click
+`...` next to a module for its settings, and use **Prev / Next** at the bottom to change page. Settings
+are saved to `config/vexel.properties` when the menu closes. There are no per-module keybinds.
+
 ## Build
 
 Everything builds on GitHub Actions; nothing has to be installed locally.
