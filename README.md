@@ -39,6 +39,8 @@ Everything builds on GitHub Actions; nothing has to be installed locally.
 - **Manual build:** Actions tab, Build, "Run workflow".
 - **Release:** push a version tag and the workflow publishes a GitHub Release with
   the JAR, version, Minecraft compatibility, build status, notes and install steps.
+  You can also open Actions, choose Build, click *Run workflow* and type a version
+  (for example `1.0.0-beta.1`): it builds and publishes the release without needing a tag push.
 
 ```
 git tag v1.0.0
