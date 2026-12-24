@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** One feature of the client: a name, an on/off state and settings. Toggled from the menu only. */
+/** One feature of the client: a name, an on/off state and settings. Toggled from the menu; a key can optionally be bound (none by default). */
 public abstract class Module implements Configurable {
     private final String name;
     private final String description;
@@ -14,6 +14,7 @@ public abstract class Module implements Configurable {
     private final List<Setting> settings = new ArrayList<>();
     private Consumer<Module> toggleListener = m -> { };
     private boolean enabled;
+    private int keybind = -1;
 
     protected Module(String name, String description, Category category, boolean enabledByDefault) {
         this.name = Objects.requireNonNull(name, "name");
@@ -52,6 +53,16 @@ public abstract class Module implements Configurable {
             onDisable();
         }
         toggleListener.accept(this);
+    }
+
+    @Override
+    public final int keybind() {
+        return keybind;
+    }
+
+    @Override
+    public final void setKeybind(int key) {
+        keybind = key < 0 ? -1 : key;
     }
 
     public final void toggle() {

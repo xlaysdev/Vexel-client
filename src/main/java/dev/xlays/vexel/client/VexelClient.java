@@ -91,7 +91,7 @@ public final class VexelClient {
 
     private final ModuleManager manager = new ModuleManager();
     private final List<HudElement> hud;
-    private final Path configFile = FMLPaths.CONFIGDIR.get().resolve("vexel.properties");
+    private final Path configFile = FMLPaths.CONFIGDIR.get().resolve("vexel.json");
     private final ZoomModule zoom = new ZoomModule();
     private volatile double lastFov = 70.0;
 
