@@ -35,4 +35,10 @@ public final class AntiAfkModule extends ClientModule {
         }
         player.swing(InteractionHand.MAIN_HAND);
     }
+
+    @Override
+    protected void onDisable() {
+        ticks = 0;
+        left = false;
+    }
 }

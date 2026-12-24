@@ -46,4 +46,9 @@ public final class AutoTotemModule extends ClientModule {
             }
         }
     }
+
+    @Override
+    protected void onDisable() {
+        cooldown = 0;
+    }
 }

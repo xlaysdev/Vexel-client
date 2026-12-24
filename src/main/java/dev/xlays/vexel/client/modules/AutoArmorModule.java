@@ -58,4 +58,9 @@ public final class AutoArmorModule extends ClientModule {
             }
         }
     }
+
+    @Override
+    protected void onDisable() {
+        cooldown = 0;
+    }
 }

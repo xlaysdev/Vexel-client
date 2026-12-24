@@ -8,10 +8,17 @@ section that matches the pushed tag into the GitHub Release notes.
 ## [Unreleased]
 
 ### Added
-- StructureFinder (World): marks spawners, trial spawners, vaults and suspicious blocks in loaded chunks, with distance labels.
+- New ClickGUI: movable, resizable window with open/close animation, search box, category tabs with item icons, animated switches, sliders, dropdowns, text fields, per-module keybind selector (no key bound by default), scrolling, saved position and size.
+- HUD: animated module list (slides in and out, sorted by rendered width), theme gradients (Vexel, Ocean, Sunset, Mint, Rose, Mono, Rainbow), background and shadow options, font choice (default, uniform, illager, or any resource-pack font id), watermark text, and a drag-and-drop HUD editor (positions are saved).
+- New HUD elements: Keystrokes, CPS, Reach Display (measurement only), World Time, Item Counter, Durability.
+- New modules: AutoGG, ChatTimestamp, ScreenshotManager, AutoSort, InventoryManager, StructureFinder.
+- JSON configuration with profiles (config/vexel/profiles), import/export through the clipboard, automatic backup, and recovery from a damaged file. Old vexel.properties settings are imported once.
 
 ### Changed
 - AntiAFK no longer turns your camera by default (new Turn Head option).
+- Modules that keep counters now reset them when switched off (AutoArmor, AutoTotem, AutoReplenish, AntiAFK).
+- Per-tick, per-frame and tooltip loops only visit enabled modules.
+- The old paged menu was replaced by the scrolling ClickGUI.
 
 ## [1.0.0-beta.1]
 

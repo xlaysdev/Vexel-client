@@ -19,9 +19,14 @@ A client-side NeoForge mod client for **Minecraft 1.21.11**.
 
 ## Using it
 
-Press **Right Shift** in game to open the menu. Pick a tab, click a module to switch it on or off, click
-`...` next to a module for its settings, and use **Prev / Next** at the bottom to change page. Settings
-are saved to `config/vexel.properties` when the menu closes. There are no per-module keybinds.
+Press **Right Shift** in game to open the menu (Right Shift again, or Esc, closes it). Pick a category tab
+or type in the search box. Click a module to switch it on or off; right-click it, or click the arrow, to open
+its settings (sliders, switches, dropdowns, text fields and an optional keybind; no key is bound by default).
+Drag the title bar to move the window and the bottom-right corner to resize it. The **HUD** tab holds the
+theme, font and watermark settings, every HUD element, and *Edit HUD layout*, where you drag elements into
+place. The **Config** tab manages profiles (`config/vexel/profiles/*.json`), copies the current settings to
+the clipboard as JSON and imports them back. Settings are saved when the menu closes; a damaged file is
+moved aside and the last good backup is used.
 
 Some modules only work with the mixin layer (Freecam, FreeLook, XRay, Glow, Velocity, NoSlow, NoHurtCam).
 If one of them does nothing, check `logs/latest.log` for a line about a Vexel mixin that did not apply.
