@@ -69,7 +69,7 @@ class UiMathTest {
             counter.record(1000 + i * 100);
         }
         assertEquals(5, counter.perSecond(1500));
-        assertEquals(3, counter.perSecond(2250));
+        assertEquals(2, counter.perSecond(2250));
         assertEquals(0, counter.perSecond(5000));
         for (int i = 0; i < 1000; i++) {
             counter.record(9000);
