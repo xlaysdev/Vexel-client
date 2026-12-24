@@ -38,21 +38,23 @@ jobs:
             echo "=== $1 /$2/"
             javap -p -cp "$MC" "$1" 2>&1 | grep -E "$2" || echo "(no match)"
           }
-          show net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket '.'
-          show net.minecraft.world.entity.player.Input '.'
-          show net.minecraft.client.KeyMapping 'getKey|isDown|setDown|key|Key'
-          show net.minecraft.client.Minecraft 'shouldEntityAppearGlowing'
-          show net.minecraft.world.entity.Entity 'getTeamColor|isCurrentlyGlowing'
-          show net.minecraft.client.Camera 'isDetached|getEntity|entity'
-          show net.minecraft.world.entity.player.Player 'getAbilities|isCreative'
-          show net.minecraft.world.phys.BlockHitResult 'BlockHitResult\('
-          show net.minecraft.client.player.LocalPlayer 'getYRot|isSneaking|isMovingSlowly|hasEnoughFoodToStartSprinting|canStartSprinting|isSlowDueToUsingItem'
-          mkdir -p /tmp/mc && unzip -q -o "$MC" 'net/minecraft/*' -d /tmp/mc
-          for needle in shouldRenderFace isCurrentlyGlowing shouldEntityAppearGlowing bobHurt; do
-            echo "=== classes referencing $needle"
-            grep -rl --binary-files=text "$needle" /tmp/mc | sed 's#/tmp/mc/##' | head -15
-          done
-          echo "=== LocalPlayer.aiStep calls to isUsingItem"
-          javap -p -c -cp "$MC" net.minecraft.client.player.LocalPlayer 2>&1 | grep -nE 'isUsingItem|void aiStep|void applyInput|modifyInput' | head -20
-          echo "=== Mixin version"
-          unzip -p "$MIXIN" META-INF/MANIFEST.MF 2>/dev/null | grep -iE 'version|title' | head -5
+          show net.minecraft.client.gui.screens.Screen 'mouseClicked|mouseReleased|mouseDragged|mouseScrolled|keyPressed|keyReleased|charTyped|renderBackground|extractRenderState|render\('
+          show net.minecraft.client.input.MouseButtonEvent '.'
+          show net.minecraft.client.input.KeyEvent '.'
+          show net.minecraft.client.input.CharacterEvent '.'
+          show net.minecraft.network.chat.Style 'withFont'
+          show net.minecraft.network.chat.FontDescription '.'
+          show net.minecraft.client.gui.GuiGraphics 'fill\(|drawString|renderItem\(|enableScissor|disableScissor|pose|fillGradient|drawCenteredString'
+          show net.minecraft.client.KeyboardHandler 'Clipboard'
+          show net.minecraft.client.KeyMapping 'isDown'
+          show net.neoforged.neoforge.client.event.ClientChatReceivedEvent '.'
+          show net.neoforged.neoforge.client.event.ScreenshotEvent '.'
+          show net.neoforged.neoforge.client.event.InputEvent\$MouseButton\$Pre '.'
+          show net.minecraft.client.gui.components.EditBox 'EditBox\('
+          show net.minecraft.world.level.Level 'getDayTime|getGameTime'
+          show net.minecraft.client.multiplayer.ClientPacketListener 'sendChat|sendCommand'
+          show net.minecraft.world.item.ItemStack 'getMaxDamage|getDamageValue|isDamageableItem|getCount|getItem\(|getDescriptionId'
+          show net.minecraft.client.gui.Font 'width\(|drawInBatch'
+          show net.minecraft.client.player.LocalPlayer 'getInventory'
+          show net.minecraft.world.entity.player.Inventory 'selected|getSelectedSlot|getItem'
+          show net.minecraft.client.Options 'keyAttack|keyUse|keyUp|keyJump'
