@@ -4,6 +4,8 @@ import dev.xlays.vexel.client.render.RenderContext;
 import dev.xlays.vexel.module.Category;
 import dev.xlays.vexel.module.Module;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ScreenshotEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /** A module that can act on the running game. Hooks are only called while the module is enabled. */
@@ -22,5 +24,13 @@ public abstract class ClientModule extends Module {
 
     /** Called when an item tooltip is being built. */
     public void onTooltip(ItemTooltipEvent event) {
+    }
+
+    /** Called when a chat message arrives, before it is shown. */
+    public void onChat(ClientChatReceivedEvent event) {
+    }
+
+    /** Called when a screenshot has been taken, before it is saved. */
+    public void onScreenshot(ScreenshotEvent event) {
     }
 }

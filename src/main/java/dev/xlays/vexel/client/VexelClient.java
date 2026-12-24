@@ -64,8 +64,9 @@ import dev.xlays.vexel.client.modules.StepModule;
 import dev.xlays.vexel.client.modules.TriggerbotModule;
 import dev.xlays.vexel.client.modules.ZoomModule;
 import dev.xlays.vexel.client.render.RenderContext;
-import dev.xlays.vexel.client.ui.MegaScreen;
+import dev.xlays.vexel.client.ui.ClickGuiScreen;
 import dev.xlays.vexel.module.ConfigStore;
+import dev.xlays.vexel.module.Configurable;
 import dev.xlays.vexel.module.Module;
 import dev.xlays.vexel.module.ModuleManager;
 import dev.xlays.vexel.module.Projection;
@@ -80,6 +81,20 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import dev.xlays.vexel.client.hooks.ClickStats;
+import dev.xlays.vexel.client.hud.HudStyle;
+import dev.xlays.vexel.client.modules.AutoGgModule;
+import dev.xlays.vexel.client.modules.AutoSortModule;
+import dev.xlays.vexel.client.modules.ChatTimestampModule;
+import dev.xlays.vexel.client.modules.InventoryManagerModule;
+import dev.xlays.vexel.client.modules.ScreenshotManagerModule;
+import dev.xlays.vexel.module.GuiState;
+import dev.xlays.vexel.module.LegacyConfig;
+import dev.xlays.vexel.module.ProfileManager;
+import java.util.ArrayList;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ScreenshotEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -91,11 +106,17 @@ public final class VexelClient {
 
     private final ModuleManager manager = new ModuleManager();
     private final List<HudElement> hud;
-    private final Path configFile = FMLPaths.CONFIGDIR.get().resolve("vexel.json");
+    private final Path configDir = FMLPaths.CONFIGDIR.get().resolve("vexel");
+    private final Path guiFile = configDir.resolve("gui.json");
+    private final HudStyle hudStyle = new HudStyle();
+    private final ProfileManager profiles;
+    private final GuiState guiState;
+    /** Enabled modules only, rebuilt when one is toggled, so per-tick and per-frame loops skip the rest. */
+    private volatile ClientModule[] active = new ClientModule[0];
     private final ZoomModule zoom = new ZoomModule();
     private volatile double lastFov = 70.0;
 
-    public VexelClient() {
+    public VexelClient(String version) {
         manager.register(new KillAuraModule());
         manager.register(new TriggerbotModule());
         manager.register(new ReachModule());
@@ -145,6 +166,9 @@ public final class VexelClient {
         manager.register(new AmbienceModule());
 
         manager.register(new AutoRespawnModule());
+        manager.register(new AutoGgModule());
+        manager.register(new ChatTimestampModule());
+        manager.register(new ScreenshotManagerModule());
         manager.register(new AutoFishModule());
         manager.register(new AntiAfkModule());
         manager.register(new AutoTotemModule());
@@ -152,6 +176,8 @@ public final class VexelClient {
         manager.register(new AutoEatModule());
         manager.register(new AutoArmorModule());
         manager.register(new AutoReplenishModule());
+        manager.register(new AutoSortModule());
+        manager.register(new InventoryManagerModule());
         manager.register(new ChestSwapModule());
         manager.register(new FastUseModule());
         manager.register(new SneakModule());
@@ -161,33 +187,119 @@ public final class VexelClient {
         manager.register(new NukerModule());
         manager.register(new FastBreakModule());
 
-        hud = HudElements.createAll(manager);
-
-        try {
-            ConfigStore.load(configFile, manager.modules(), hud);
-        } catch (IOException e) {
-            Vexel.LOGGER.warn("Could not read {}: {}", configFile, e.toString());
-        }
+        hud = HudElements.createAll(manager, hudStyle, version);
+        List<Configurable> hudConfig = hudConfigurables();
+        profiles = new ProfileManager(configDir, manager.modules(), hudConfig);
+        guiState = GuiState.load(guiFile);
+        loadConfig(hudConfig);
+        rebuildActive();
+        manager.addToggleListener(m -> rebuildActive());
 
         NeoForge.EVENT_BUS.addListener(this::onKey);
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
         NeoForge.EVENT_BUS.addListener(this::onRenderGui);
         NeoForge.EVENT_BUS.addListener(this::onComputeFov);
         NeoForge.EVENT_BUS.addListener(this::onTooltip);
+        NeoForge.EVENT_BUS.addListener(this::onMouse);
+        NeoForge.EVENT_BUS.addListener(this::onChat);
+        NeoForge.EVENT_BUS.addListener(this::onScreenshot);
+    }
+
+    private List<Configurable> hudConfigurables() {
+        List<Configurable> all = new ArrayList<>(hud.size() + 1);
+        all.add(hudStyle);
+        all.addAll(hud);
+        return all;
+    }
+
+    private void loadConfig(List<Configurable> hudConfig) {
+        try {
+            profiles.readActive();
+            ConfigStore.Result result = profiles.load(profiles.active());
+            if (result == ConfigStore.Result.MISSING) {
+                // First start with this version: carry over the old properties file if there is one.
+                Path legacy = FMLPaths.CONFIGDIR.get().resolve("vexel.properties");
+                if (LegacyConfig.load(legacy, manager.modules(), hudConfig)) {
+                    Vexel.LOGGER.info("Imported settings from {}", legacy);
+                }
+                profiles.saveActive();
+            } else if (result != ConfigStore.Result.LOADED) {
+                Vexel.LOGGER.warn("Profile {}: {}", profiles.active(), result);
+            }
+        } catch (IOException | RuntimeException e) {
+            Vexel.LOGGER.warn("Could not read the Vexel config: {}", e.toString());
+        }
+    }
+
+    private void rebuildActive() {
+        List<ClientModule> list = new ArrayList<>();
+        for (Module module : manager.modules()) {
+            if (module.isEnabled() && module instanceof ClientModule client) {
+                list.add(client);
+            }
+        }
+        active = list.toArray(new ClientModule[0]);
     }
 
     private void save() {
         try {
-            ConfigStore.save(configFile, manager.modules(), hud);
+            profiles.saveActive();
         } catch (IOException e) {
-            Vexel.LOGGER.warn("Could not write {}: {}", configFile, e.toString());
+            Vexel.LOGGER.warn("Could not write the Vexel config: {}", e.toString());
         }
     }
 
     private void onKey(InputEvent.Key event) {
+        if (event.getAction() != GLFW.GLFW_PRESS) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
-        if (event.getAction() == GLFW.GLFW_PRESS && event.getKey() == MENU_KEY && mc.screen == null) {
-            mc.setScreen(new MegaScreen(manager, hud, this::save));
+        if (mc.screen != null) {
+            return;
+        }
+        int key = event.getKey();
+        if (key == MENU_KEY) {
+            mc.setScreen(new ClickGuiScreen(manager, hud, hudStyle, profiles, guiState, guiFile, this::save));
+            return;
+        }
+        if (mc.player == null) {
+            return;
+        }
+        for (Module module : manager.modules()) {
+            if (module.keybind() == key) {
+                module.toggle();
+            }
+        }
+    }
+
+    private void onMouse(InputEvent.MouseButton.Pre event) {
+        if (event.getAction() != GLFW.GLFW_PRESS) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.player == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (event.getButton() == 0) {
+            ClickStats.LEFT.record(now);
+            if (mc.hitResult instanceof EntityHitResult hit) {
+                ClickStats.lastReach = mc.player.getEyePosition().distanceTo(hit.getLocation());
+            }
+        } else if (event.getButton() == 1) {
+            ClickStats.RIGHT.record(now);
+        }
+    }
+
+    private void onChat(ClientChatReceivedEvent event) {
+        for (ClientModule module : active) {
+            module.onChat(event);
+        }
+    }
+
+    private void onScreenshot(ScreenshotEvent event) {
+        for (ClientModule module : active) {
+            module.onScreenshot(event);
         }
     }
 
@@ -196,10 +308,8 @@ public final class VexelClient {
         if (mc.player == null || mc.level == null) {
             return;
         }
-        for (Module module : manager.modules()) {
-            if (module.isEnabled() && module instanceof ClientModule client) {
-                client.onTick(mc);
-            }
+        for (ClientModule module : active) {
+            module.onTick(mc);
         }
     }
 
@@ -209,7 +319,7 @@ public final class VexelClient {
             return;
         }
         renderWorldOverlays(event, mc);
-        HudRenderer.render(event.getGuiGraphics(), mc, hud);
+        HudRenderer.render(event.getGuiGraphics(), mc, hud, hudStyle);
     }
 
     /** World overlays follow the Freecam / Free Look camera when one is active, otherwise first person only. */
@@ -235,18 +345,14 @@ public final class VexelClient {
             return;
         }
         RenderContext context = new RenderContext(event.getGuiGraphics(), mc, projection, partial, width, height);
-        for (Module module : manager.modules()) {
-            if (module.isEnabled() && module instanceof ClientModule client) {
-                client.onRender(context);
-            }
+        for (ClientModule module : active) {
+            module.onRender(context);
         }
     }
 
     private void onTooltip(ItemTooltipEvent event) {
-        for (Module module : manager.modules()) {
-            if (module.isEnabled() && module instanceof ClientModule client) {
-                client.onTooltip(event);
-            }
+        for (ClientModule module : active) {
+            module.onTooltip(event);
         }
     }
 

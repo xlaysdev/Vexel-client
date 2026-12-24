@@ -32,6 +32,6 @@ public final class Vexel {
                 .map(c -> c.getModInfo().getVersion().toString())
                 .orElse("unknown");
         LOGGER.info(VexelInfo.banner(container.getModInfo().getDisplayName(), modVersion, minecraftVersion));
-        client = new VexelClient();
+        client = new VexelClient(modVersion);
     }
 }
