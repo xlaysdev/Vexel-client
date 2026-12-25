@@ -267,7 +267,7 @@ public final class VexelClient {
             return;
         }
         for (Module module : manager.modules()) {
-            if (module.keybind() >= 0 && module.keybind() == key && !KeyNames.isReserved(key)) {
+            if (KeyNames.fires(module.keybind(), key)) {
                 module.toggle();
             }
         }

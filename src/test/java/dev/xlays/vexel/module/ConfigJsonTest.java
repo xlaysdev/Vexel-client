@@ -180,4 +180,13 @@ class ConfigJsonTest {
         assertTrue(KeyNames.isReserved(292) && KeyNames.isReserved(344) && KeyNames.isReserved(256));
         assertFalse(KeyNames.isReserved(70));
     }
+
+    @Test
+    void unknownKeyNeverFiresUnboundModules() {
+        assertFalse(KeyNames.fires(-1, -1), "an unknown key (-1) must not match every unbound module");
+        assertFalse(KeyNames.fires(-1, 70));
+        assertFalse(KeyNames.fires(70, -1));
+        assertFalse(KeyNames.fires(292, 292));
+        assertTrue(KeyNames.fires(70, 70));
+    }
 }

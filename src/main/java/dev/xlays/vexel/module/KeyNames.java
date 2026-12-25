@@ -11,6 +11,14 @@ public final class KeyNames {
     private KeyNames() {
     }
 
+    /**
+     * Whether pressing {@code pressed} should toggle a module bound to {@code bound}. Unbound (-1) never
+     * fires, and neither does an unknown key (-1, reported by some media or Fn keys), even though both are -1.
+     */
+    public static boolean fires(int bound, int pressed) {
+        return bound >= 0 && pressed >= 0 && bound == pressed && !isReserved(pressed);
+    }
+
     /** Keys that cannot be bound: Esc, F3 (Minecraft's debug key) and Right Shift (opens the menu). */
     public static boolean isReserved(int key) {
         return key == KEY_ESCAPE || key == 292 || key == 344;
