@@ -91,7 +91,7 @@ public final class ConfigStore {
             }
             if (entry.get("key") instanceof Number key) {
                 double k = key.doubleValue();
-                if (k >= 0 && k <= 400) {
+                if (k >= 0 && k <= 400 && !KeyNames.isReserved((int) k)) {
                     item.setKeybind((int) k);
                 }
             }

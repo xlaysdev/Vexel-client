@@ -11,6 +11,11 @@ public final class KeyNames {
     private KeyNames() {
     }
 
+    /** Keys that cannot be bound: Esc, F3 (Minecraft's debug key) and Right Shift (opens the menu). */
+    public static boolean isReserved(int key) {
+        return key == KEY_ESCAPE || key == 292 || key == 344;
+    }
+
     public static String name(int key) {
         if (key < 0) {
             return "None";

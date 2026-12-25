@@ -171,4 +171,13 @@ class ConfigJsonTest {
         assertEquals("C", mode.get());
         assertThrows(IllegalArgumentException.class, () -> new ModeSetting("M", "X", "A"));
     }
+
+    @Test
+    void reservedKeysAreNeverLoadedAsKeybinds() throws Exception {
+        Mod a = new Mod("Alpha");
+        ConfigStore.applyJson("{\"modules\":{\"alpha\":{\"key\":292}}}", List.of(a), List.of());
+        assertEquals(-1, a.keybind());
+        assertTrue(KeyNames.isReserved(292) && KeyNames.isReserved(344) && KeyNames.isReserved(256));
+        assertFalse(KeyNames.isReserved(70));
+    }
 }

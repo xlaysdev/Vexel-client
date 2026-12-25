@@ -89,6 +89,7 @@ import dev.xlays.vexel.client.modules.ChatTimestampModule;
 import dev.xlays.vexel.client.modules.InventoryManagerModule;
 import dev.xlays.vexel.client.modules.ScreenshotManagerModule;
 import dev.xlays.vexel.module.GuiState;
+import dev.xlays.vexel.module.KeyNames;
 import dev.xlays.vexel.module.LegacyConfig;
 import dev.xlays.vexel.module.ProfileManager;
 import java.util.ArrayList;
@@ -266,7 +267,7 @@ public final class VexelClient {
             return;
         }
         for (Module module : manager.modules()) {
-            if (module.keybind() == key) {
+            if (module.keybind() >= 0 && module.keybind() == key && !KeyNames.isReserved(key)) {
                 module.toggle();
             }
         }

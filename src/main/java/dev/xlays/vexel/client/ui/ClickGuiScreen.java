@@ -247,6 +247,12 @@ public final class ClickGuiScreen extends Screen {
                 say("Could not save: " + e.getMessage());
             }
         }, 22);
+        add(y, Kind.BUTTON, "Clear every module keybind", (Runnable) () -> {
+            for (Module m : manager.modules()) {
+                m.setKeybind(-1);
+            }
+            say("All keybinds cleared");
+        }, 22);
         add(y, Kind.BUTTON, "Export active settings to clipboard (JSON)", (Runnable) () -> {
             String json = profiles.exportCurrent();
             Minecraft.getInstance().keyboardHandler.setClipboard(json);
@@ -883,7 +889,11 @@ public final class ClickGuiScreen extends Screen {
             if (key == KeyNames.KEY_ESCAPE) {
                 bindTarget = null;
             } else {
-                bindTarget.setKeybind(key == KeyNames.KEY_BACKSPACE || key == KeyNames.KEY_DELETE ? -1 : key);
+                if (KeyNames.isReserved(key)) {
+                    say(KeyNames.name(key) + " is reserved and cannot be bound");
+                } else {
+                    bindTarget.setKeybind(key == KeyNames.KEY_BACKSPACE || key == KeyNames.KEY_DELETE ? -1 : key);
+                }
                 bindTarget = null;
             }
             return true;
