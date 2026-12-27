@@ -189,4 +189,17 @@ class ConfigJsonTest {
         assertFalse(KeyNames.fires(292, 292));
         assertTrue(KeyNames.fires(70, 70));
     }
+
+    @Test
+    void sellRulesSkipToolsEnchantedAndKeptItems() {
+        assertTrue(SellRules.shouldSell("cobblestone", false, false, "cooked_beef"));
+        assertTrue(SellRules.shouldSell("diamond", false, false, "cooked_beef"));
+        assertFalse(SellRules.shouldSell("cooked_beef", false, false, "cooked_beef"));
+        assertFalse(SellRules.shouldSell("cooked_beef", false, false, "Minecraft:Cooked_Beef, apple"));
+        assertFalse(SellRules.shouldSell("diamond_sword", true, false, ""));
+        assertFalse(SellRules.shouldSell("book", false, true, ""));
+        assertTrue(SellRules.shouldSell("cooked_porkchop", false, false, "cooked_beef"));
+        assertEquals("sellgui", SellRules.commandText(" /sellgui "));
+        assertEquals("", SellRules.commandText("//"));
+    }
 }

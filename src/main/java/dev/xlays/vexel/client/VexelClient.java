@@ -85,6 +85,7 @@ import dev.xlays.vexel.client.hooks.ClickStats;
 import dev.xlays.vexel.client.hud.HudStyle;
 import dev.xlays.vexel.client.modules.AutoGgModule;
 import dev.xlays.vexel.client.modules.AutoReconnectModule;
+import dev.xlays.vexel.client.modules.AutoSellModule;
 import dev.xlays.vexel.client.modules.AutoSortModule;
 import dev.xlays.vexel.client.modules.ChatTimestampModule;
 import dev.xlays.vexel.client.modules.InventoryManagerModule;
@@ -180,6 +181,7 @@ public final class VexelClient {
         manager.register(new AutoArmorModule());
         manager.register(new AutoReplenishModule());
         manager.register(new AutoSortModule());
+        manager.register(new AutoSellModule());
         manager.register(new InventoryManagerModule());
         manager.register(new ChestSwapModule());
         manager.register(new FastUseModule());
