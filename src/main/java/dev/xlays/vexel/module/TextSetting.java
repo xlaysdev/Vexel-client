@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /** A short piece of text, for example a comma-separated list of block ids. */
 public final class TextSetting implements Setting {
-    private static final int MAX_LENGTH = 400;
+    private static final int MAX_LENGTH = 800;
 
     private final String name;
     private String value;

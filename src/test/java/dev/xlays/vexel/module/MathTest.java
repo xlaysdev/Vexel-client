@@ -81,6 +81,6 @@ class MathTest {
         t.load("c");
         assertEquals("c", t.get());
         t.set("x".repeat(1000));
-        assertEquals(400, t.get().length());
+        assertEquals(800, t.get().length());
     }
 }

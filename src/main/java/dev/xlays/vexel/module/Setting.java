@@ -4,6 +4,11 @@ package dev.xlays.vexel.module;
 public interface Setting {
     String name();
 
+    /** Hidden settings are saved but not shown in the menu (for example HUD positions). */
+    default boolean hidden() {
+        return false;
+    }
+
     /** Text form written to the config file. */
     String serialize();
 

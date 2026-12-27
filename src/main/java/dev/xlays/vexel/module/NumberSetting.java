@@ -8,6 +8,7 @@ public final class NumberSetting implements Setting {
     private final double min;
     private final double max;
     private double value;
+    private boolean hidden;
 
     public NumberSetting(String name, double defaultValue, double min, double max) {
         this.name = Objects.requireNonNull(name, "name");
@@ -25,6 +26,17 @@ public final class NumberSetting implements Setting {
     @Override
     public String name() {
         return name;
+    }
+
+    @Override
+    public boolean hidden() {
+        return hidden;
+    }
+
+    /** Keeps the value saved but out of the menu. Returns this for chaining. */
+    public NumberSetting hide() {
+        hidden = true;
+        return this;
     }
 
     public double min() {

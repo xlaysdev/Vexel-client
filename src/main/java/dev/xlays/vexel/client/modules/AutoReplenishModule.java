@@ -47,4 +47,9 @@ public final class AutoReplenishModule extends ClientModule {
             }
         }
     }
+
+    @Override
+    protected void onDisable() {
+        cooldown = 0;
+    }
 }
