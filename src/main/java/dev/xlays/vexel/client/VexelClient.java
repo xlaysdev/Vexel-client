@@ -84,6 +84,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import dev.xlays.vexel.client.hooks.ClickStats;
 import dev.xlays.vexel.client.hud.HudStyle;
 import dev.xlays.vexel.client.modules.AutoGgModule;
+import dev.xlays.vexel.client.modules.AutoReconnectModule;
 import dev.xlays.vexel.client.modules.AutoSortModule;
 import dev.xlays.vexel.client.modules.ChatTimestampModule;
 import dev.xlays.vexel.client.modules.InventoryManagerModule;
@@ -168,6 +169,7 @@ public final class VexelClient {
 
         manager.register(new AutoRespawnModule());
         manager.register(new AutoGgModule());
+        manager.register(new AutoReconnectModule());
         manager.register(new ChatTimestampModule());
         manager.register(new ScreenshotManagerModule());
         manager.register(new AutoFishModule());
@@ -203,6 +205,7 @@ public final class VexelClient {
         NeoForge.EVENT_BUS.addListener(this::onTooltip);
         NeoForge.EVENT_BUS.addListener(this::onMouse);
         NeoForge.EVENT_BUS.addListener(this::onChat);
+        NeoForge.EVENT_BUS.addListener(this::onScreenRender);
         NeoForge.EVENT_BUS.addListener(this::onScreenshot);
     }
 
@@ -289,6 +292,19 @@ public final class VexelClient {
             }
         } else if (event.getButton() == 1) {
             ClickStats.RIGHT.record(now);
+        }
+    }
+
+    private void onScreenRender(net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) {
+        if (!(event.getScreen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen)) {
+            return;
+        }
+        for (ClientModule module : active) {
+            if (module instanceof AutoReconnectModule reconnect && reconnect.status() != null) {
+                Minecraft mc = Minecraft.getInstance();
+                event.getGuiGraphics().drawCenteredString(mc.font, reconnect.status(),
+                        event.getScreen().width / 2, 8, 0xFF55FFFF);
+            }
         }
     }
 

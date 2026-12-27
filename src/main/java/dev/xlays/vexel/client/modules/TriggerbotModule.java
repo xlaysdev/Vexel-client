@@ -1,6 +1,7 @@
 package dev.xlays.vexel.client.modules;
 
 import dev.xlays.vexel.client.ClientModule;
+import dev.xlays.vexel.client.hooks.Hooks;
 import dev.xlays.vexel.module.Category;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -17,6 +18,9 @@ public final class TriggerbotModule extends ClientModule {
 
     @Override
     public void onTick(Minecraft mc) {
+        if (Hooks.pauseCombat) {
+            return;
+        }
         LocalPlayer player = mc.player;
         if (player == null || mc.gameMode == null || mc.screen != null || !player.isAlive()
                 || player.getAttackStrengthScale(0.5f) < 1.0f) {

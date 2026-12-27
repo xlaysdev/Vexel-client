@@ -34,6 +34,8 @@ public final class Hooks {
         boolean visible(BlockState state);
     }
 
+    /** True while AutoEat is eating: attack modules (Triggerbot, KillAura) hold fire until it ends. */
+    public static volatile boolean pauseCombat;
     public static volatile CameraSource camera;
     public static volatile GlowSource glow;
     public static volatile BlockFilter xray;
