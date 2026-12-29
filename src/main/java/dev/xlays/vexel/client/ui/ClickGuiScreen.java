@@ -3,6 +3,7 @@ package dev.xlays.vexel.client.ui;
 import dev.xlays.vexel.client.hud.HudElement;
 import dev.xlays.vexel.client.hud.HudStyle;
 import dev.xlays.vexel.module.Anim;
+import dev.xlays.vexel.module.BlockListSetting;
 import dev.xlays.vexel.module.BoolSetting;
 import dev.xlays.vexel.module.Category;
 import dev.xlays.vexel.module.Configurable;
@@ -44,7 +45,7 @@ import net.minecraft.world.item.Items;
  * rebuilt when something changes.
  */
 public final class ClickGuiScreen extends Screen {
-    private enum Kind { MODULE, STYLE, HEADER, INFO, BOOL, NUMBER, MODE, OPTION, TEXT, KEYBIND, BUTTON, PROFILE, NEWPROFILE }
+    private enum Kind { MODULE, STYLE, HEADER, INFO, BOOL, NUMBER, MODE, OPTION, TEXT, KEYBIND, BUTTON, PROFILE, NEWPROFILE, BLOCKS }
 
     private record Row(Kind kind, Object a, Object b, int y, int h) {
     }
@@ -224,6 +225,8 @@ public final class ClickGuiScreen extends Screen {
                         add(y, Kind.OPTION, m, i, 18);
                     }
                 }
+            } else if (s instanceof BlockListSetting) {
+                add(y, Kind.BLOCKS, s, owner, 22);
             } else if (s instanceof TextSetting) {
                 add(y, Kind.TEXT, s, owner, 20);
             } else {
@@ -566,6 +569,13 @@ public final class ClickGuiScreen extends Screen {
                 g.fill(rx + 18, ry, rx + rw, ry + r.h(), c(hot ? ROW_HOT : 0xFF16161C));
                 text(g, s.options().get(i), rx + 26, ry + 5, current ? accent : DIM);
             }
+            case BLOCKS -> {
+                BlockListSetting s = (BlockListSetting) r.a();
+                g.fill(rx + 6, ry, rx + rw, ry + r.h(), c(hot ? ROW_HOT : ROW));
+                text(g, s.name() + "  (" + s.size() + " selected)", rx + 14, ry + 7, TEXT);
+                String label = "Choose...";
+                text(g, label, rx + rw - 8 - font.width(label), ry + 7, accent);
+            }
             case TEXT -> {
                 TextSetting s = (TextSetting) r.a();
                 boolean active = editing == s;
@@ -772,6 +782,8 @@ public final class ClickGuiScreen extends Screen {
                 dropdown = null;
                 dirty = true;
             }
+            case BLOCKS -> Minecraft.getInstance().setScreen(
+                    new BlockPickerScreen((BlockListSetting) r.a(), ((Configurable) r.b()).name(), this));
             case TEXT -> {
                 editing = (TextSetting) r.a();
                 focus = Focus.TEXT;

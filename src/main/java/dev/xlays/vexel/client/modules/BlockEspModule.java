@@ -3,13 +3,11 @@ package dev.xlays.vexel.client.modules;
 import dev.xlays.vexel.client.ClientModule;
 import dev.xlays.vexel.client.render.RenderContext;
 import dev.xlays.vexel.module.Category;
+import dev.xlays.vexel.module.BlockListSetting;
 import dev.xlays.vexel.module.NumberSetting;
-import dev.xlays.vexel.module.TextSetting;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -28,7 +26,7 @@ public final class BlockEspModule extends ClientModule {
     private static final int MAX_RESULTS = 400;
     private static final int TICKS_BETWEEN_SCANS = 20;
 
-    private final TextSetting blocks = add(new TextSetting("Blocks",
+    private final BlockListSetting blocks = add(new BlockListSetting("Blocks",
             "minecraft:diamond_ore,minecraft:deepslate_diamond_ore,minecraft:ancient_debris"));
     private final NumberSetting radius = add(new NumberSetting("Radius", 16, 4, 32));
 
@@ -37,14 +35,14 @@ public final class BlockEspModule extends ClientModule {
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     private List<BlockPos> found = List.of();
     private Set<String> wanted = Set.of();
-    private String parsedFor;
+    private int parsedVersion = -1;
     private BlockPos cycleOrigin = BlockPos.ZERO;
     private int cycleRadius;
     private int slab = Integer.MIN_VALUE;
     private int idleTicks;
 
     public BlockEspModule() {
-        super("BlockESP", "Highlights blocks from the Blocks list (comma-separated ids).", Category.RENDER);
+        super("BlockESP", "Highlights the blocks you pick in the Blocks list (ores by default).", Category.RENDER);
     }
 
     @Override
@@ -52,9 +50,8 @@ public final class BlockEspModule extends ClientModule {
         if (mc.level == null || mc.player == null) {
             return;
         }
-        String text = blocks.get();
-        if (!text.equals(parsedFor)) {
-            parse(text);
+        if (blocks.version() != parsedVersion) {
+            parse();
         }
         if (slab == Integer.MIN_VALUE) {
             if (idleTicks++ < TICKS_BETWEEN_SCANS) {
@@ -77,16 +74,9 @@ public final class BlockEspModule extends ClientModule {
         }
     }
 
-    private void parse(String text) {
-        Set<String> ids = new HashSet<>();
-        for (String id : text.split(",")) {
-            String trimmed = id.trim().toLowerCase(Locale.ROOT);
-            if (!trimmed.isEmpty()) {
-                ids.add(trimmed.contains(":") ? trimmed : "minecraft:" + trimmed);
-            }
-        }
-        wanted = ids;
-        parsedFor = text;
+    private void parse() {
+        wanted = Set.copyOf(blocks.ids());
+        parsedVersion = blocks.version();
         matchCache.clear();
         building.clear();
         found = List.of();

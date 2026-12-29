@@ -202,4 +202,25 @@ class ConfigJsonTest {
         assertEquals("sellgui", SellRules.commandText(" /sellgui "));
         assertEquals("", SellRules.commandText("//"));
     }
+
+    @Test
+    void blockListTogglesNormalizesAndKeepsOldFormat() throws Exception {
+        BlockListSetting list = new BlockListSetting("Blocks", "diamond_ore, minecraft:Gold_Ore,,");
+        assertEquals(2, list.size());
+        assertTrue(list.contains("minecraft:diamond_ore") && list.contains("gold_ore"));
+        int v = list.version();
+        list.toggle("minecraft:gold_ore");
+        assertFalse(list.contains("gold_ore"));
+        assertTrue(list.version() > v);
+        int same = list.version();
+        list.set("minecraft:gold_ore", false);
+        assertEquals(same, list.version(), "no change, no version bump");
+        list.set("emerald_ore", true);
+        assertEquals("minecraft:diamond_ore,minecraft:emerald_ore", list.serialize());
+        BlockListSetting other = new BlockListSetting("Blocks", "");
+        other.load(list.serialize());
+        assertEquals(list.ids(), other.ids());
+        list.clear();
+        assertEquals(0, list.size());
+    }
 }
