@@ -38,6 +38,13 @@ public final class Hooks {
     public static volatile boolean pauseCombat;
     /** True while a combo bot (Jarona) is flying and fighting: other attack modules and AutoEat stay out of the way. */
     public static volatile boolean comboActive;
+    /**
+     * Server-side rotation. While {@code silentActive} is set, the rotation packets sent to the server
+     * carry these angles while your own view and movement keep the real ones.
+     */
+    public static volatile boolean silentActive;
+    public static volatile float silentYaw;
+    public static volatile float silentPitch;
     public static volatile CameraSource camera;
     public static volatile GlowSource glow;
     public static volatile BlockFilter xray;
