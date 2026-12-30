@@ -46,7 +46,7 @@ public final class AutoEatModule extends ClientModule {
             }
             return;
         }
-        if (!hungry || mc.screen != null || player.isUsingItem()) {
+        if (!hungry || mc.screen != null || player.isUsingItem() || Hooks.comboActive) {
             return;
         }
         Inventory inventory = player.getInventory();

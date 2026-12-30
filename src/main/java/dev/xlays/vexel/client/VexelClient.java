@@ -84,6 +84,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import dev.xlays.vexel.client.hooks.ClickStats;
 import dev.xlays.vexel.client.hud.HudStyle;
 import dev.xlays.vexel.client.modules.AutoGgModule;
+import dev.xlays.vexel.client.modules.JaronaModule;
 import dev.xlays.vexel.client.modules.AutoReconnectModule;
 import dev.xlays.vexel.client.modules.AutoSellModule;
 import dev.xlays.vexel.client.modules.AutoSortModule;
@@ -170,6 +171,7 @@ public final class VexelClient {
 
         manager.register(new AutoRespawnModule());
         manager.register(new AutoGgModule());
+        manager.register(new JaronaModule());
         manager.register(new AutoReconnectModule());
         manager.register(new ChatTimestampModule());
         manager.register(new ScreenshotManagerModule());

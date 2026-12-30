@@ -25,7 +25,7 @@ public final class KillAuraModule extends ClientModule {
 
     @Override
     public void onTick(Minecraft mc) {
-        if (Hooks.pauseCombat) {
+        if (Hooks.pauseCombat || Hooks.comboActive) {
             return;
         }
         LocalPlayer player = mc.player;

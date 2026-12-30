@@ -223,4 +223,20 @@ class ConfigJsonTest {
         list.clear();
         assertEquals(0, list.size());
     }
+
+    @Test
+    void aimMathMatchesMinecraftAngles() {
+        assertEquals(0.0f, AimMath.yawTo(0, 5), 0.001f);
+        assertEquals(-90.0f, AimMath.yawTo(5, 0), 0.001f);
+        assertEquals(90.0f, AimMath.yawTo(-5, 0), 0.001f);
+        assertEquals(90.0f, AimMath.pitchTo(0, -5, 0), 0.001f);
+        assertEquals(-45.0f, AimMath.pitchTo(3, 3, 0), 0.001f);
+        assertEquals(20.0f, AimMath.delta(170, -170), 0.001f);
+        assertEquals(-20.0f, AimMath.delta(-170, 170), 0.001f);
+        assertEquals(10.0f, AimMath.step(0, 90, 10), 0.001f);
+        assertEquals(-175.0f, AimMath.step(-170, 180, 5), 0.001f);
+        assertEquals(30.0f, AimMath.step(28, 30, 10), 0.001f);
+        assertEquals(0.0, AimMath.leadTicks(0, 1, 10), 0.001);
+        assertEquals(10.0, AimMath.leadTicks(1000, 1, 10), 0.001);
+    }
 }
