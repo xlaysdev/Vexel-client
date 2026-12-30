@@ -38,9 +38,7 @@ jobs:
             echo "=== $1 /$2/"
             javap -p -cp "$MC" "$1" 2>&1 | grep -E "$2" || echo "(no match)"
           }
-          show net.minecraft.client.gui.screens.ConnectScreen 'startConnecting'
-          show net.minecraft.client.gui.screens.DisconnectedScreen '.'
-          show net.minecraft.client.multiplayer.resolver.ServerAddress 'parseString'
-          show net.minecraft.client.multiplayer.ServerData 'ServerData\\(|ip;'
-          show net.neoforged.neoforge.client.event.ScreenEvent\$Render\$Post '.'
-          show net.minecraft.client.Minecraft 'getCurrentServer'
+          show net.minecraft.client.player.LocalPlayer 'sendPosition|tryToStartFallFlying|aiStep|yRotLast|xRotLast|lastSentYRot|getYRot'
+          show net.minecraft.world.entity.player.Player 'tryToStartFallFlying'
+          show net.minecraft.world.entity.LivingEntity 'isFallFlying|startFallFlying'
+          show net.minecraft.network.protocol.game.ServerboundMovePlayerPacket 'Rot|Pos|rotation'
