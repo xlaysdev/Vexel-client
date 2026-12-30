@@ -1,6 +1,7 @@
 package dev.xlays.vexel.client.modules;
 
 import dev.xlays.vexel.client.ClientModule;
+import dev.xlays.vexel.client.hooks.Hooks;
 import dev.xlays.vexel.module.Category;
 import dev.xlays.vexel.module.NumberSetting;
 import java.util.Set;
@@ -13,7 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Eats the best hotbar food when your hunger is at or below the setting, then goes back to your old slot. */
+/** Eats the best hotbar food when your hunger is at or below the setting, then goes back to your old slot. Triggerbot and KillAura pause while it eats and resume right after. */
 public final class AutoEatModule extends ClientModule {
     private static final Set<Item> AVOID = Set.of(Items.ROTTEN_FLESH, Items.SPIDER_EYE, Items.PUFFERFISH,
             Items.POISONOUS_POTATO, Items.CHORUS_FRUIT, Items.SUSPICIOUS_STEW);
@@ -32,6 +33,10 @@ public final class AutoEatModule extends ClientModule {
         if (player == null) {
             return;
         }
+        if (!player.isAlive() && eating) {
+            stop(mc);
+            return;
+        }
         boolean hungry = player.getFoodData().getFoodLevel() <= eatAt.getInt();
         if (eating) {
             if (!hungry || mc.screen != null) {
@@ -41,7 +46,7 @@ public final class AutoEatModule extends ClientModule {
             }
             return;
         }
-        if (!hungry || mc.screen != null || player.isUsingItem()) {
+        if (!hungry || mc.screen != null || player.isUsingItem() || Hooks.comboActive) {
             return;
         }
         Inventory inventory = player.getInventory();
@@ -58,6 +63,7 @@ public final class AutoEatModule extends ClientModule {
         if (best >= 0) {
             previousSlot = inventory.getSelectedSlot();
             inventory.setSelectedSlot(best);
+            Hooks.pauseCombat = true;
             mc.options.keyUse.setDown(true);
             eating = true;
         }
@@ -70,6 +76,7 @@ public final class AutoEatModule extends ClientModule {
         }
         previousSlot = -1;
         eating = false;
+        Hooks.pauseCombat = false;
     }
 
     @Override

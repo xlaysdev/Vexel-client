@@ -189,4 +189,54 @@ class ConfigJsonTest {
         assertFalse(KeyNames.fires(292, 292));
         assertTrue(KeyNames.fires(70, 70));
     }
+
+    @Test
+    void sellRulesSkipToolsEnchantedAndKeptItems() {
+        assertTrue(SellRules.shouldSell("cobblestone", false, false, "cooked_beef"));
+        assertTrue(SellRules.shouldSell("diamond", false, false, "cooked_beef"));
+        assertFalse(SellRules.shouldSell("cooked_beef", false, false, "cooked_beef"));
+        assertFalse(SellRules.shouldSell("cooked_beef", false, false, "Minecraft:Cooked_Beef, apple"));
+        assertFalse(SellRules.shouldSell("diamond_sword", true, false, ""));
+        assertFalse(SellRules.shouldSell("book", false, true, ""));
+        assertTrue(SellRules.shouldSell("cooked_porkchop", false, false, "cooked_beef"));
+        assertEquals("sellgui", SellRules.commandText(" /sellgui "));
+        assertEquals("", SellRules.commandText("//"));
+    }
+
+    @Test
+    void blockListTogglesNormalizesAndKeepsOldFormat() throws Exception {
+        BlockListSetting list = new BlockListSetting("Blocks", "diamond_ore, minecraft:Gold_Ore,,");
+        assertEquals(2, list.size());
+        assertTrue(list.contains("minecraft:diamond_ore") && list.contains("gold_ore"));
+        int v = list.version();
+        list.toggle("minecraft:gold_ore");
+        assertFalse(list.contains("gold_ore"));
+        assertTrue(list.version() > v);
+        int same = list.version();
+        list.set("minecraft:gold_ore", false);
+        assertEquals(same, list.version(), "no change, no version bump");
+        list.set("emerald_ore", true);
+        assertEquals("minecraft:diamond_ore,minecraft:emerald_ore", list.serialize());
+        BlockListSetting other = new BlockListSetting("Blocks", "");
+        other.load(list.serialize());
+        assertEquals(list.ids(), other.ids());
+        list.clear();
+        assertEquals(0, list.size());
+    }
+
+    @Test
+    void aimMathMatchesMinecraftAngles() {
+        assertEquals(0.0f, AimMath.yawTo(0, 5), 0.001f);
+        assertEquals(-90.0f, AimMath.yawTo(5, 0), 0.001f);
+        assertEquals(90.0f, AimMath.yawTo(-5, 0), 0.001f);
+        assertEquals(90.0f, AimMath.pitchTo(0, -5, 0), 0.001f);
+        assertEquals(-45.0f, AimMath.pitchTo(3, 3, 0), 0.001f);
+        assertEquals(20.0f, AimMath.delta(170, -170), 0.001f);
+        assertEquals(-20.0f, AimMath.delta(-170, 170), 0.001f);
+        assertEquals(10.0f, AimMath.step(0, 90, 10), 0.001f);
+        assertEquals(-175.0f, AimMath.step(-170, 180, 5), 0.001f);
+        assertEquals(30.0f, AimMath.step(28, 30, 10), 0.001f);
+        assertEquals(0.0, AimMath.leadTicks(0, 1, 10), 0.001);
+        assertEquals(10.0, AimMath.leadTicks(1000, 1, 10), 0.001);
+    }
 }
