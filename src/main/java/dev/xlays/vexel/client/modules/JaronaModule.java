@@ -45,6 +45,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     private final BoolSetting firework = add(new BoolSetting("Boost With Firework", true));
     private final NumberSetting minSpeed = add(new NumberSetting("Boost Below Speed", 1.0, 0.3, 3.0));
     private final NumberSetting minCharge = add(new NumberSetting("Min Attack Charge", 0.9, 0.1, 1.0));
+    private final BoolSetting silentAim = add(new BoolSetting("Silent Aim At Head", true));
     private final BoolSetting keepView = add(new BoolSetting("Keep My View Free", true));
     private final NumberSetting restartDelay = add(new NumberSetting("Restart Delay Seconds", 3, 0, 30));
 
@@ -63,6 +64,9 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     private float viewYaw;
     private float viewPitch;
     private boolean viewOwned;
+    private float wantYaw;
+    private float wantPitch;
+    private boolean silentSent;
 
     public JaronaModule() {
         super("Jarona", "Automatic elytra + mace combo: equips, launches, flies to the nearest target and hits it.",
@@ -222,9 +226,18 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
             selectSlot(player, mace);
         }
         aim(player);
+        boolean aimSent = true;
+        if (silentAim.get()) {
+            // The server is told the exact head angles; your steering (real rotation) stays smooth.
+            aimSent = silentSent;
+            Hooks.silentYaw = wantYaw;
+            Hooks.silentPitch = wantPitch;
+            Hooks.silentActive = true;
+            silentSent = true;
+        }
         boost(mc, player);
         double distSq = target.getBoundingBox().distanceToSqr(player.getEyePosition());
-        if (distSq <= reach.get() * reach.get() && player.getAttackStrengthScale(0.5f) >= minCharge.get()) {
+        if (aimSent && distSq <= reach.get() * reach.get() && player.getAttackStrengthScale(0.5f) >= minCharge.get()) {
             mc.gameMode.attack(player, target);
             player.swing(InteractionHand.MAIN_HAND);
         }
@@ -232,6 +245,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
 
     /** Puts items back after landing: never swaps the elytra off while still in the air. */
     private void restore(Minecraft mc, LocalPlayer player) {
+        stopSilent();
         if (!player.onGround() && !player.isInWater() && player.isFallFlying()) {
             return;
         }
@@ -254,7 +268,15 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         finish();
     }
 
+    private void stopSilent() {
+        if (silentSent || Hooks.silentActive) {
+            Hooks.silentActive = false;
+        }
+        silentSent = false;
+    }
+
     private void finish() {
+        stopSilent();
         phase = Phase.IDLE;
         target = null;
         previousSlot = -1;
@@ -277,10 +299,11 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         double dx = point.x - eye.x;
         double dy = point.y - eye.y;
         double dz = point.z - eye.z;
+        wantYaw = AimMath.yawTo(dx, dz);
+        wantPitch = Math.max(-90.0f, Math.min(90.0f, AimMath.pitchTo(dx, dy, dz)));
         float step = (float) turnSpeed.get();
-        player.setYRot(AimMath.step(player.getYRot(), AimMath.yawTo(dx, dz), step));
-        player.setXRot(Math.max(-90.0f, Math.min(90.0f,
-                AimMath.step(player.getXRot(), AimMath.pitchTo(dx, dy, dz), step))));
+        player.setYRot(AimMath.step(player.getYRot(), wantYaw, step));
+        player.setXRot(Math.max(-90.0f, Math.min(90.0f, AimMath.step(player.getXRot(), wantPitch, step))));
     }
 
     private void boost(Minecraft mc, LocalPlayer player) {
@@ -380,6 +403,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
 
     /** Safe stop for level changes and death: no item swaps are possible, so just drop the state. */
     private void abort(Minecraft mc) {
+        stopSilent();
         releaseView();
         if (jumpHeld) {
             mc.options.keyJump.setDown(false);
