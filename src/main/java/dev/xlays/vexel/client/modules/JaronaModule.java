@@ -70,7 +70,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
 
     public JaronaModule() {
         super("Jarona", "Automatic elytra + mace combo: equips, launches, flies to the nearest target and hits it.",
-                Category.COMBAT);
+                Category.ABILITIES);
     }
 
     // ---------------------------------------------------------------- tick

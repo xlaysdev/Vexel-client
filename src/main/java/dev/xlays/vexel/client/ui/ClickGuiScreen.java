@@ -122,6 +122,7 @@ public final class ClickGuiScreen extends Screen {
         addTab("Render", Items.ENDER_EYE, Category.RENDER);
         addTab("Player", Items.GOLDEN_APPLE, Category.PLAYER);
         addTab("World", Items.GRASS_BLOCK, Category.WORLD);
+        addTab("Abilities", Items.ELYTRA, Category.ABILITIES);
         addTab("Misc", Items.REDSTONE, Category.MISC);
         tabs.add(new Tab("HUD", new ItemStack(Items.CLOCK), null, true, false));
         tabs.add(new Tab("Config", new ItemStack(Items.WRITABLE_BOOK), null, false, true));

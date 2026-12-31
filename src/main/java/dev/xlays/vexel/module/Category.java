@@ -6,7 +6,8 @@ public enum Category {
     RENDER("Render"),
     PLAYER("Player"),
     WORLD("World"),
-    MISC("Misc");
+    MISC("Misc"),
+    ABILITIES("Abilities");
 
     private final String displayName;
 
