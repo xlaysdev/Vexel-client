@@ -35,10 +35,22 @@ public abstract class CameraMixin {
             return;
         }
         Vec3 position = state.position();
+        float yaw = state.yaw();
+        float pitch = state.pitch();
         if (position != null) {
             setPosition(position.x, position.y, position.z);
+        } else if (thirdPerson) {
+            // F5 view: vanilla put the camera behind the character's real look direction; put it behind the free view instead.
+            Vec3 eye = entity.getEyePosition(partialTick);
+            Vec3 look = Vec3.directionFromRotation(pitch, yaw);
+            double distance = mirrored ? 4.0 : -4.0;
+            setPosition(eye.x + look.x * distance, eye.y + look.y * distance, eye.z + look.z * distance);
+            if (mirrored) {
+                yaw += 180.0f;
+                pitch = -pitch;
+            }
         }
-        setRotation(state.yaw(), state.pitch());
+        setRotation(yaw, pitch);
         if (state.detached()) {
             this.detached = true;
         }
