@@ -60,7 +60,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int HEADER_H = 28;
     private static final int SIDE_W = 96;
     private static final int PAD = 8;
-    private static final int TAB_H = 28;
+    private static final int TAB_MAX_H = 28;
 
     private static final int BG = 0xF0121217;
     private static final int HEADER = 0xFF0C0C10;
@@ -484,17 +484,22 @@ public final class ClickGuiScreen extends Screen {
         }
     }
 
+    private int tabH() {
+        int room = gui.height - HEADER_H - 8;
+        return Math.max(18, Math.min(TAB_MAX_H, room / Math.max(1, tabs.size())));
+    }
+
     private void drawTabs(GuiGraphics g, int x, int top, int mx, int my, int accent) {
         for (int i = 0; i < tabs.size(); i++) {
             Tab tab = tabs.get(i);
-            int ty = top + i * TAB_H;
+            int ty = top + i * tabH();
             boolean selected = i == tabIndex && query.length() == 0;
-            boolean hot = mx >= x && mx < x + SIDE_W && my >= ty && my < ty + TAB_H;
+            boolean hot = mx >= x && mx < x + SIDE_W && my >= ty && my < ty + tabH();
             if (selected || hot) {
-                g.fill(x + 4, ty + 1, x + SIDE_W - 4, ty + TAB_H - 1, c(selected ? ROW_HOT : ROW));
+                g.fill(x + 4, ty + 1, x + SIDE_W - 4, ty + tabH() - 1, c(selected ? ROW_HOT : ROW));
             }
             if (selected) {
-                g.fill(x + 4, ty + 3, x + 6, ty + TAB_H - 3, c(accent));
+                g.fill(x + 4, ty + 3, x + 6, ty + tabH() - 3, c(accent));
             }
             if (open > 0.9f) {
                 g.renderItem(tab.icon(), x + 10, ty + 6);
@@ -673,7 +678,7 @@ public final class ClickGuiScreen extends Screen {
         if (mx < winX() || mx >= winX() + SIDE_W || my < top) {
             return -1;
         }
-        int i = (int) ((my - top) / TAB_H);
+        int i = (int) ((my - top) / tabH());
         return i >= 0 && i < tabs.size() ? i : -1;
     }
 
