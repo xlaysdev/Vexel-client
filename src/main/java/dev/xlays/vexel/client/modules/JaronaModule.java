@@ -25,24 +25,26 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Fully automatic elytra + mace combo. With the module on and a target in range it equips the
- * elytra, brings the mace into your hand and a firework into your off hand, jumps, opens the
- * elytra, flies at the target (turning your character, lead included), boosts when slow and hits
- * with the mace. Afterwards it puts every item back where it was. Your own view stays free: the
- * camera is detached from the character while this runs, so you can look anywhere.
+ * Automatic elytra + mace combo, in the order the technique works: equip the elytra, take off, climb
+ * with fireworks, glide over the target, take the elytra OFF in the air (gliding keeps resetting
+ * your fall distance, so you must stop gliding to build it), fall with the mace in hand and smash
+ * the target. If the target disappears mid-fall it puts the elytra back on and glides again.
+ * Afterwards every moved item goes back. Your own view stays free; the server gets a head-aimed
+ * silent rotation for the hit.
  */
 public final class JaronaModule extends ClientModule implements Hooks.CameraSource {
-    private enum Phase { IDLE, PREPARE, LAUNCH, FLY, RESTORE }
+    private enum Phase { IDLE, PREPARE, LAUNCH, CLIMB, POSITION, FALL, RESTORE }
 
     private static final int CHEST_MENU_SLOT = InventoryLayout.ARMOR_FIRST_MENU_SLOT + 1;
 
     private final ModeSetting targets = add(new ModeSetting("Targets", "Players", "Players", "Mobs", "Players + Mobs"));
     private final NumberSetting searchRange = add(new NumberSetting("Search Range", 48, 8, 96));
     private final NumberSetting minLaunchDistance = add(new NumberSetting("Launch From Distance", 10, 4, 60));
+    private final NumberSetting dropHeight = add(new NumberSetting("Drop Height (blocks above target)", 18, 6, 60));
+    private final NumberSetting releaseDistance = add(new NumberSetting("Release Distance (horizontal)", 8, 3, 25));
     private final NumberSetting reach = add(new NumberSetting("Attack Reach", 3.0, 2.0, 6.0));
     private final NumberSetting turnSpeed = add(new NumberSetting("Turn Speed (deg/tick)", 25, 2, 90));
     private final BoolSetting lead = add(new BoolSetting("Lead Moving Targets", true));
-    private final BoolSetting firework = add(new BoolSetting("Boost With Firework", true));
     private final NumberSetting minSpeed = add(new NumberSetting("Boost Below Speed", 1.0, 0.3, 3.0));
     private final NumberSetting minCharge = add(new NumberSetting("Min Attack Charge", 0.9, 0.1, 1.0));
     private final BoolSetting silentAim = add(new BoolSetting("Silent Aim At Head", true));
@@ -52,15 +54,17 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     private Phase phase = Phase.IDLE;
     private LivingEntity target;
     private final Deque<int[]> undo = new ArrayDeque<>();
+    private int[] elytraSwap;
     private int previousSlot = -1;
     private int actionCooldown;
     private int restartCooldown;
     private int lostTicks;
     private int groundTicks;
     private int boostCooldown;
-    private int launchTicks;
+    private int phaseTicks;
     private int prepareFailures;
     private boolean jumpHeld;
+    private boolean forwardHeld;
     private float viewYaw;
     private float viewPitch;
     private boolean viewOwned;
@@ -69,7 +73,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     private boolean silentSent;
 
     public JaronaModule() {
-        super("Jarona", "Automatic elytra + mace combo: equips, launches, flies to the nearest target and hits it.",
+        super("Jarona", "Elytra + mace combo: climb, take the elytra off over the target, fall and smash with the mace.",
                 Category.ABILITIES);
     }
 
@@ -86,6 +90,10 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
             mc.options.keyJump.setDown(false);
             jumpHeld = false;
         }
+        if (phase != Phase.FALL && forwardHeld) {
+            mc.options.keyUp.setDown(false);
+            forwardHeld = false;
+        }
         if (actionCooldown > 0) {
             actionCooldown--;
         }
@@ -95,13 +103,21 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         if (boostCooldown > 0) {
             boostCooldown--;
         }
+        phaseTicks++;
         switch (phase) {
             case IDLE -> idle(mc, player);
             case PREPARE -> prepare(mc, player);
             case LAUNCH -> launch(mc, player);
-            case FLY -> fly(mc, player);
+            case CLIMB -> climb(mc, player);
+            case POSITION -> position(mc, player);
+            case FALL -> fall(mc, player);
             case RESTORE -> restore(mc, player);
         }
+    }
+
+    private void enter(Phase next) {
+        phase = next;
+        phaseTicks = 0;
     }
 
     private void idle(Minecraft mc, LocalPlayer player) {
@@ -114,15 +130,16 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
             return;
         }
         target = candidate;
-        phase = Phase.PREPARE;
         prepareFailures = 0;
+        elytraSwap = null;
         Hooks.comboActive = true;
         previousSlot = player.getInventory().getSelectedSlot();
+        enter(Phase.PREPARE);
     }
 
     private void prepare(Minecraft mc, LocalPlayer player) {
         if (mc.screen != null || target == null || !valid(player, target)) {
-            phase = Phase.RESTORE;
+            enter(Phase.RESTORE);
             return;
         }
         if (actionCooldown > 0) {
@@ -130,68 +147,56 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         }
         int[] swap = nextPreparation(player);
         if (swap == null) {
-            phase = Phase.LAUNCH;
-            launchTicks = 0;
+            enter(Phase.LAUNCH);
             return;
         }
-        if (swap[0] < 0) {
-            phase = Phase.RESTORE;
+        if (swap[0] < 0 || ++prepareFailures > 8) {
             restartCooldown = 20 * 10;
-            return;
-        }
-        if (++prepareFailures > 8) {
-            phase = Phase.RESTORE;
-            restartCooldown = 20 * 10;
+            enter(Phase.RESTORE);
             return;
         }
         InventoryActions.swap(mc, player, swap[0], swap[1]);
         undo.push(swap);
+        if (swap[1] == CHEST_MENU_SLOT) {
+            elytraSwap = swap;
+        }
         actionCooldown = 3;
     }
 
-    /** Next inventory swap needed, null when everything is in place, {-1} when something required is missing. */
+    /** Next swap needed, null when ready, {-1,-1} when something required is missing (elytra, mace, firework). */
     private int[] nextPreparation(LocalPlayer player) {
         Inventory inv = player.getInventory();
         if (!path(player.getItemBySlot(EquipmentSlot.CHEST)).equals("elytra")) {
             int idx = find(inv, "elytra", 0, 36);
             return idx < 0 ? new int[] {-1, -1} : new int[] {InventoryLayout.menuSlot(idx), CHEST_MENU_SLOT};
         }
-        int mace = find(inv, "mace", 0, 9);
-        if (mace < 0) {
+        if (find(inv, "mace", 0, 9) < 0) {
             int idx = find(inv, "mace", 9, 36);
             if (idx < 0) {
                 return new int[] {-1, -1};
             }
             return new int[] {InventoryLayout.menuSlot(idx), InventoryLayout.menuSlot(inv.getSelectedSlot())};
         }
-        if (firework.get() && !path(player.getOffhandItem()).equals("firework_rocket")) {
+        if (!path(player.getOffhandItem()).equals("firework_rocket")) {
             int idx = find(inv, "firework_rocket", 0, 36);
-            if (idx >= 0) {
-                return new int[] {InventoryLayout.menuSlot(idx), InventoryLayout.OFFHAND_MENU_SLOT};
-            }
+            return idx < 0 ? new int[] {-1, -1}
+                    : new int[] {InventoryLayout.menuSlot(idx), InventoryLayout.OFFHAND_MENU_SLOT};
         }
         return null;
     }
 
     private void launch(Minecraft mc, LocalPlayer player) {
-        if (target == null || !valid(player, target) || ++launchTicks > 60) {
-            phase = Phase.RESTORE;
+        if (target == null || !valid(player, target) || phaseTicks > 60) {
+            enter(Phase.RESTORE);
             return;
         }
-        int mace = find(player.getInventory(), "mace", 0, 9);
-        if (mace < 0) {
-            phase = Phase.RESTORE;
-            return;
-        }
-        selectSlot(player, mace);
+        holdMace(player);
         takeView(player);
-        aim(player);
         if (player.isFallFlying()) {
-            phase = Phase.FLY;
-            groundTicks = 0;
-            lostTicks = 0;
+            enter(Phase.CLIMB);
             return;
         }
+        faceHorizontally(player);
         if (player.onGround()) {
             mc.options.keyJump.setDown(true);
             jumpHeld = true;
@@ -200,14 +205,114 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         }
     }
 
-    private void fly(Minecraft mc, LocalPlayer player) {
-        if (!player.isFallFlying()) {
-            if (++groundTicks > 6) {
-                phase = Phase.RESTORE;
+    /** Fly toward the target while climbing with fireworks until high enough above it. */
+    private void climb(Minecraft mc, LocalPlayer player) {
+        if (!stillGliding(player) || !targetOk(mc, player)) {
+            return;
+        }
+        holdMace(player);
+        Vec3 t = target.position();
+        turnToward(player, new Vec3(t.x, player.getY() + 30.0, t.z));
+        boost(mc, player);
+        if (player.getY() >= target.getY() + dropHeight.get()) {
+            enter(Phase.POSITION);
+        } else if (phaseTicks > 20 * 25) {
+            enter(Phase.RESTORE);
+        }
+    }
+
+    /** Level glide until we are close enough horizontally to drop onto the target. */
+    private void position(Minecraft mc, LocalPlayer player) {
+        if (!stillGliding(player) || !targetOk(mc, player)) {
+            return;
+        }
+        holdMace(player);
+        Vec3 t = target.position();
+        double dx = t.x - player.getX();
+        double dz = t.z - player.getZ();
+        turnToward(player, new Vec3(t.x, player.getY(), t.z));
+        boost(mc, player);
+        if (Math.hypot(dx, dz) <= releaseDistance.get()) {
+            releaseElytra(mc, player);
+        } else if (player.getY() < target.getY() + dropHeight.get() * 0.5 || phaseTicks > 20 * 20) {
+            enter(Phase.CLIMB);
+        }
+    }
+
+    /** Takes the elytra off in the air so the fall distance can build up. */
+    private void releaseElytra(Minecraft mc, LocalPlayer player) {
+        if (elytraSwap != null) {
+            InventoryActions.swap(mc, player, elytraSwap[0], elytraSwap[1]);
+            undo.remove(elytraSwap);
+        }
+        enter(Phase.FALL);
+    }
+
+    private void fall(Minecraft mc, LocalPlayer player) {
+        if (player.onGround() || player.isInWater()) {
+            stopSilent();
+            enter(Phase.RESTORE);
+            return;
+        }
+        if (target == null || !valid(player, target)) {
+            if (++lostTicks > 4) {
+                recover(mc, player);
             }
             return;
         }
+        lostTicks = 0;
+        holdMace(player);
+        Vec3 eye = player.getEyePosition();
+        Vec3 point = target.getEyePosition();
+        if (lead.get()) {
+            double ticks = AimMath.leadTicks(eye.distanceTo(point), Math.max(1.0, player.getDeltaMovement().length()), 10.0);
+            point = point.add(target.getDeltaMovement().scale(ticks));
+        }
+        double horizontal = Math.hypot(point.x - eye.x, point.z - eye.z);
+        mc.options.keyUp.setDown(horizontal > 1.2);
+        forwardHeld = horizontal > 1.2;
+        turnToward(player, point);
+
+        boolean aimSent = true;
+        if (silentAim.get()) {
+            aimSent = silentSent;
+            Hooks.silentYaw = wantYaw;
+            Hooks.silentPitch = wantPitch;
+            Hooks.silentActive = true;
+            silentSent = true;
+        }
+        double distSq = target.getBoundingBox().distanceToSqr(eye);
+        if (aimSent && distSq <= reach.get() * reach.get() && player.getAttackStrengthScale(0.5f) >= minCharge.get()
+                && player.hasLineOfSight(target)) {
+            mc.gameMode.attack(player, target);
+            player.swing(InteractionHand.MAIN_HAND);
+        }
+    }
+
+    /** Target vanished mid-fall: put the elytra back on and glide again so the fall does not hurt. */
+    private void recover(Minecraft mc, LocalPlayer player) {
+        stopSilent();
+        if (elytraSwap != null && !path(player.getItemBySlot(EquipmentSlot.CHEST)).equals("elytra")) {
+            InventoryActions.swap(mc, player, elytraSwap[0], elytraSwap[1]);
+            undo.push(elytraSwap);
+        }
+        lostTicks = 0;
+        enter(Phase.LAUNCH);
+    }
+
+    private boolean stillGliding(LocalPlayer player) {
+        if (!player.isFallFlying()) {
+            if (++groundTicks > 6) {
+                groundTicks = 0;
+                enter(Phase.RESTORE);
+            }
+            return false;
+        }
         groundTicks = 0;
+        return true;
+    }
+
+    private boolean targetOk(Minecraft mc, LocalPlayer player) {
         if (target == null || !valid(player, target) || player.tickCount % 10 == 0) {
             LivingEntity best = pick(mc, player);
             if (best != null) {
@@ -216,41 +321,22 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         }
         if (target == null || !valid(player, target)) {
             if (++lostTicks > 30) {
-                phase = Phase.RESTORE;
+                lostTicks = 0;
+                enter(Phase.RESTORE);
             }
-            return;
+            return false;
         }
         lostTicks = 0;
-        int mace = find(player.getInventory(), "mace", 0, 9);
-        if (mace >= 0) {
-            selectSlot(player, mace);
-        }
-        aim(player);
-        boolean aimSent = true;
-        if (silentAim.get()) {
-            // The server is told the exact head angles; your steering (real rotation) stays smooth.
-            aimSent = silentSent;
-            Hooks.silentYaw = wantYaw;
-            Hooks.silentPitch = wantPitch;
-            Hooks.silentActive = true;
-            silentSent = true;
-        }
-        boost(mc, player);
-        double distSq = target.getBoundingBox().distanceToSqr(player.getEyePosition());
-        if (aimSent && distSq <= reach.get() * reach.get() && player.getAttackStrengthScale(0.5f) >= minCharge.get()) {
-            mc.gameMode.attack(player, target);
-            player.swing(InteractionHand.MAIN_HAND);
-        }
+        return true;
     }
 
     /** Puts items back after landing: never swaps the elytra off while still in the air. */
     private void restore(Minecraft mc, LocalPlayer player) {
         stopSilent();
-        if (!player.onGround() && !player.isInWater() && player.isFallFlying()) {
-            return;
-        }
-        if (!player.onGround() && !player.isInWater() && ++groundTicks < 200) {
-            return;
+        if (!player.onGround() && !player.isInWater()) {
+            if (player.isFallFlying() || ++groundTicks < 200) {
+                return;
+            }
         }
         releaseView();
         if (actionCooldown > 0) {
@@ -268,34 +354,35 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         finish();
     }
 
-    private void stopSilent() {
-        if (silentSent || Hooks.silentActive) {
-            Hooks.silentActive = false;
-        }
-        silentSent = false;
-    }
-
     private void finish() {
         stopSilent();
         phase = Phase.IDLE;
         target = null;
+        elytraSwap = null;
         previousSlot = -1;
         groundTicks = 0;
         lostTicks = 0;
-        launchTicks = 0;
         Hooks.comboActive = false;
         restartCooldown = (int) Math.round(restartDelay.get() * 20.0);
     }
 
     // ---------------------------------------------------------------- helpers
 
-    private void aim(LocalPlayer player) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 point = target.getEyePosition();
-        if (lead.get()) {
-            double ticks = AimMath.leadTicks(eye.distanceTo(point), player.getDeltaMovement().length(), 10.0);
-            point = point.add(target.getDeltaMovement().scale(ticks));
+    private void holdMace(LocalPlayer player) {
+        int mace = find(player.getInventory(), "mace", 0, 9);
+        if (mace >= 0 && player.getInventory().getSelectedSlot() != mace) {
+            player.getInventory().setSelectedSlot(mace);
         }
+    }
+
+    private void faceHorizontally(LocalPlayer player) {
+        Vec3 t = target.position();
+        turnToward(player, new Vec3(t.x, player.getEyeY(), t.z));
+    }
+
+    /** Turns the character toward a point (real rotation) and remembers the exact angles for the silent aim. */
+    private void turnToward(LocalPlayer player, Vec3 point) {
+        Vec3 eye = player.getEyePosition();
         double dx = point.x - eye.x;
         double dy = point.y - eye.y;
         double dz = point.z - eye.z;
@@ -307,13 +394,20 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     }
 
     private void boost(Minecraft mc, LocalPlayer player) {
-        if (!firework.get() || boostCooldown > 0 || player.getDeltaMovement().length() >= minSpeed.get()) {
+        if (boostCooldown > 0 || player.getDeltaMovement().length() >= minSpeed.get()) {
             return;
         }
         if (path(player.getOffhandItem()).equals("firework_rocket")) {
             mc.gameMode.useItem(player, InteractionHand.OFF_HAND);
             boostCooldown = 20;
         }
+    }
+
+    private void stopSilent() {
+        if (silentSent || Hooks.silentActive) {
+            Hooks.silentActive = false;
+        }
+        silentSent = false;
     }
 
     private LivingEntity pick(Minecraft mc, LocalPlayer player) {
@@ -358,12 +452,6 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
         return -1;
     }
 
-    private static void selectSlot(LocalPlayer player, int slot) {
-        if (player.getInventory().getSelectedSlot() != slot) {
-            player.getInventory().setSelectedSlot(slot);
-        }
-    }
-
     // ---------------------------------------------------------------- free camera (view stays yours)
 
     private void takeView(LocalPlayer player) {
@@ -401,7 +489,6 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
 
     // ---------------------------------------------------------------- lifecycle
 
-    /** Safe stop for level changes and death: no item swaps are possible, so just drop the state. */
     private void abort(Minecraft mc) {
         stopSilent();
         releaseView();
@@ -409,7 +496,12 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
             mc.options.keyJump.setDown(false);
             jumpHeld = false;
         }
+        if (forwardHeld) {
+            mc.options.keyUp.setDown(false);
+            forwardHeld = false;
+        }
         undo.clear();
+        elytraSwap = null;
         phase = Phase.IDLE;
         target = null;
         previousSlot = -1;
@@ -420,9 +512,7 @@ public final class JaronaModule extends ClientModule implements Hooks.CameraSour
     protected void onDisable() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        releaseView();
         if (player != null && mc.gameMode != null && phase != Phase.IDLE && player.onGround()) {
-            // on the ground: undo item moves right away
             int[] swap;
             while ((swap = undo.poll()) != null) {
                 InventoryActions.swap(mc, player, swap[0], swap[1]);
