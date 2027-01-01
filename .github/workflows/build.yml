@@ -183,7 +183,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest dist/*.jar \
+          gh release create latest "dist/vexel-${VERSION}.jar" \
             --prerelease \
             --target "${GITHUB_SHA}" \
             --title "Vexel latest build (${VERSION})" \

@@ -12,6 +12,7 @@ class UpdateCheckTest {
     private static final String RELEASE = """
             {"tag_name":"latest","assets":[
               {"name":"vexel-1.0.0-build.38.jar","size":1234,"browser_download_url":"https://github.com/x/y/releases/download/latest/vexel-1.0.0-build.38.jar"},
+              {"name":"vexel-1.0.0-build.40-sources.jar","size":9,"browser_download_url":"https://github.com/x/y/s.jar"},
               {"name":"notes.txt","size":3,"browser_download_url":"https://github.com/x/y/a.txt"},
               {"name":"vexel-1.0.0-build.40.jar","size":2222,"browser_download_url":"https://github.com/x/y/releases/download/latest/vexel-1.0.0-build.40.jar"}
             ]}

@@ -56,7 +56,8 @@ public final class UpdateCheck {
                     || !(asset.get("browser_download_url") instanceof String url)) {
                 continue;
             }
-            if (!name.startsWith("vexel-") || !name.endsWith(".jar") || name.contains("/") || name.contains("\\")
+            if (!name.startsWith("vexel-") || !name.endsWith(".jar") || name.endsWith("-sources.jar")
+                    || name.endsWith("-javadoc.jar") || name.contains("/") || name.contains("\\")
                     || name.contains("..") || !url.startsWith("https://")) {
                 continue;
             }
