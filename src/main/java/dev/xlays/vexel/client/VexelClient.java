@@ -118,6 +118,8 @@ public final class VexelClient {
     private final GuiState guiState;
     /** Enabled modules only, rebuilt when one is toggled, so per-tick and per-frame loops skip the rest. */
     private volatile ClientModule[] active = new ClientModule[0];
+    private volatile ClientModule[] tickers = new ClientModule[0];
+    private volatile ClientModule[] renderers = new ClientModule[0];
     private final ZoomModule zoom = new ZoomModule();
     private volatile double lastFov = 70.0;
 
@@ -249,6 +251,8 @@ public final class VexelClient {
             }
         }
         active = list.toArray(new ClientModule[0]);
+        tickers = list.stream().filter(ClientModule::ticks).toArray(ClientModule[]::new);
+        renderers = list.stream().filter(ClientModule::rendersOverlay).toArray(ClientModule[]::new);
     }
 
     private void save() {
@@ -337,7 +341,7 @@ public final class VexelClient {
                             + "). Open the menu (Right Shift) and press Update."), false);
         }
         boolean profile = ModuleProfiler.enabled();
-        for (ClientModule module : active) {
+        for (ClientModule module : tickers) {
             long t0 = profile ? System.nanoTime() : 0L;
             module.onTick(mc);
             if (profile) {
@@ -361,7 +365,7 @@ public final class VexelClient {
 
     /** World overlays follow the Freecam / Free Look camera when one is active, otherwise first person only. */
     private void renderWorldOverlays(RenderGuiEvent.Post event, Minecraft mc) {
-        if (mc.player == null || mc.level == null) {
+        if (mc.player == null || mc.level == null || renderers.length == 0) {
             return;
         }
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -383,7 +387,7 @@ public final class VexelClient {
         }
         RenderContext context = new RenderContext(event.getGuiGraphics(), mc, projection, partial, width, height);
         boolean profile = ModuleProfiler.enabled();
-        for (ClientModule module : active) {
+        for (ClientModule module : renderers) {
             long t0 = profile ? System.nanoTime() : 0L;
             module.onRender(context);
             if (profile) {

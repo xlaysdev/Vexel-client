@@ -14,6 +14,8 @@ public final class BreadcrumbsModule extends ClientModule {
     private static final double MIN_STEP_SQ = 0.25 * 0.25;
 
     private final NumberSetting length = add(new NumberSetting("Points", 300, 20, 2000));
+    private static final double MIN_SEGMENT_PX_SQ = 4.0 * 4.0;
+    private final double[] scratch = new double[2];
     private final Deque<Vec3> trail = new ArrayDeque<>();
     private Object lastLevel;
 
@@ -41,13 +43,33 @@ public final class BreadcrumbsModule extends ClientModule {
 
     @Override
     public void onRender(RenderContext ctx) {
-        double[] previous = null;
+        boolean havePrevious = false;
+        double px = 0;
+        double py = 0;
         for (Vec3 point : trail) {
-            double[] screen = ctx.project(point);
-            if (screen != null && previous != null) {
-                ctx.line(previous[0], previous[1], screen[0], screen[1], 0xFF55FFFF);
+            if (!ctx.projectInto(point.x, point.y, point.z, scratch)) {
+                havePrevious = false;
+                continue;
             }
-            previous = screen;
+            double x = scratch[0];
+            double y = scratch[1];
+            if (havePrevious) {
+                double dx = x - px;
+                double dy = y - py;
+                if (dx * dx + dy * dy < MIN_SEGMENT_PX_SQ) {
+                    continue;
+                }
+                boolean offLeft = x < 0 && px < 0;
+                boolean offRight = x > ctx.width() && px > ctx.width();
+                boolean offTop = y < 0 && py < 0;
+                boolean offBottom = y > ctx.height() && py > ctx.height();
+                if (!(offLeft || offRight || offTop || offBottom)) {
+                    ctx.line(px, py, x, y, 0xFF55FFFF);
+                }
+            }
+            px = x;
+            py = y;
+            havePrevious = true;
         }
     }
 

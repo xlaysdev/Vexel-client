@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.AABB;
 
 /**
  * Boxes around blocks from a list of block ids, within a radius of the player.
@@ -112,7 +111,7 @@ public final class BlockEspModule extends ClientModule {
     @Override
     public void onRender(RenderContext ctx) {
         for (BlockPos pos : found) {
-            ctx.box(new AABB(pos), 0xFF55FFFF);
+            ctx.box(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0, 0xFF55FFFF);
         }
     }
 

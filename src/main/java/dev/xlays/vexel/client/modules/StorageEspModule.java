@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
-import net.minecraft.world.phys.AABB;
 
 /** Boxes around chests, ender chests, barrels and shulker boxes in loaded chunks. */
 public final class StorageEspModule extends ClientModule {
@@ -82,7 +81,8 @@ public final class StorageEspModule extends ClientModule {
     @Override
     public void onRender(RenderContext ctx) {
         for (Spot spot : spots) {
-            ctx.box(new AABB(spot.pos()), spot.color());
+            ctx.box(spot.pos().getX(), spot.pos().getY(), spot.pos().getZ(), spot.pos().getX() + 1.0,
+                    spot.pos().getY() + 1.0, spot.pos().getZ() + 1.0, spot.color());
         }
     }
 

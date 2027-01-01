@@ -10,8 +10,29 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /** A module that can act on the running game. Hooks are only called while the module is enabled. */
 public abstract class ClientModule extends Module {
+    private final boolean overridesTick = overrides("onTick", Minecraft.class);
+    private final boolean overridesRender = overrides("onRender", RenderContext.class);
+
     protected ClientModule(String name, String description, Category category) {
         super(name, description, category, false);
+    }
+
+    private boolean overrides(String method, Class<?> argument) {
+        try {
+            return getClass().getMethod(method, argument).getDeclaringClass() != ClientModule.class;
+        } catch (NoSuchMethodException | RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** False when the module keeps the empty default, so the per-tick loop can skip it. */
+    public final boolean ticks() {
+        return overridesTick;
+    }
+
+    /** False when the module keeps the empty default, so no per-frame projection is needed for it. */
+    public final boolean rendersOverlay() {
+        return overridesRender;
     }
 
     /** Called every client tick while in a world with a local player. */

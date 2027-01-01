@@ -56,10 +56,18 @@ public final class RenderContext {
         return projection.project(point.x, point.y, point.z);
     }
 
-    /** One-pixel-wide line, clipped to the screen and drawn as a few rectangles rather than per pixel. */
+    /**
+     * Two-pixel-wide line. It is rasterised on a half-resolution grid and every cell is drawn as a 2x2
+     * rectangle, which needs about half as many fills as a one-pixel line and stays clearly visible.
+     */
     public void line(double x0, double y0, double x1, double y1, int color) {
-        LineRaster.draw(x0, y0, x1, y1, width, height,
-                (rx0, ry0, rx1, ry1) -> graphics.fill(rx0, ry0, rx1 + 1, ry1 + 1, color));
+        LineRaster.draw(x0 * 0.5, y0 * 0.5, x1 * 0.5, y1 * 0.5, Math.max(1, width / 2), Math.max(1, height / 2),
+                (rx0, ry0, rx1, ry1) -> graphics.fill(rx0 * 2, ry0 * 2, rx1 * 2 + 2, ry1 * 2 + 2, color));
+    }
+
+    /** Allocation-free projection into {@code out}; false when the point is behind the camera. */
+    public boolean projectInto(double x, double y, double z, double[] out) {
+        return projection.project(x, y, z, out);
     }
 
     public void rect(int x0, int y0, int x1, int y1, int color) {
@@ -71,15 +79,20 @@ public final class RenderContext {
 
     /** Outline of the screen-space bounds of a world box. Skipped if any corner is behind the camera. */
     public void box(AABB b, int color) {
+        box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, color);
+    }
+
+    /** Same as {@link #box(AABB, int)} without needing a box object, for per-frame loops over many blocks. */
+    public void box(double bMinX, double bMinY, double bMinZ, double bMaxX, double bMaxY, double bMaxZ, int color) {
         double minX = Double.MAX_VALUE;
         double minY = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
         for (int i = 0; i < 8; i++) {
             boolean ok = projection.project(
-                    (i & 1) == 0 ? b.minX : b.maxX,
-                    (i & 2) == 0 ? b.minY : b.maxY,
-                    (i & 4) == 0 ? b.minZ : b.maxZ,
+                    (i & 1) == 0 ? bMinX : bMaxX,
+                    (i & 2) == 0 ? bMinY : bMaxY,
+                    (i & 4) == 0 ? bMinZ : bMaxZ,
                     scratch);
             if (!ok) {
                 return;

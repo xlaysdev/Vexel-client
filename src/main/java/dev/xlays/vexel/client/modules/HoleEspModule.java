@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 /**
  * One-block holes whose floor and four walls are bedrock (green) or other blast-resistant blocks
@@ -103,8 +102,8 @@ public final class HoleEspModule extends ClientModule {
     public void onRender(RenderContext ctx) {
         for (Hole hole : holes) {
             BlockPos p = hole.pos();
-            AABB floor = new AABB(p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 0.1, p.getZ() + 1);
-            ctx.box(floor, hole.allBedrock() ? 0xFF55FF55 : 0xFFFFFF55);
+            ctx.box(p.getX(), p.getY(), p.getZ(), p.getX() + 1.0, p.getY() + 0.1, p.getZ() + 1.0,
+                    hole.allBedrock() ? 0xFF55FF55 : 0xFFFFFF55);
         }
     }
 
