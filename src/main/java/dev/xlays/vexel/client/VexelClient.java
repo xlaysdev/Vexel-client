@@ -121,6 +121,7 @@ public final class VexelClient {
     private volatile double lastFov = 70.0;
 
     public VexelClient(String version) {
+        Updater.check(version);
         manager.register(new KillAuraModule());
         manager.register(new TriggerbotModule());
         manager.register(new ReachModule());
@@ -328,6 +329,11 @@ public final class VexelClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             return;
+        }
+        if (Updater.takeChatNotice() && Updater.remote() != null) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Vexel] Update available: build " + Updater.remote().build() + " (you have " + Updater.current()
+                            + "). Open the menu (Right Shift) and press Update."), false);
         }
         for (ClientModule module : active) {
             module.onTick(mc);

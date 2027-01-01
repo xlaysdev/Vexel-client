@@ -160,3 +160,31 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: dist/*.jar
           fail_on_unmatched_files: true
+
+  rolling:
+    name: Publish rolling "latest" build (used by the in-game updater)
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: vexel-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Replace the latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/*.jar \
+            --prerelease \
+            --target "${GITHUB_SHA}" \
+            --title "Vexel latest build (${VERSION})" \
+            --notes "Rolling build of main at ${GITHUB_SHA::7}. Version ${VERSION}. The in-game updater reads this release."

@@ -6,6 +6,7 @@ import dev.xlays.vexel.module.Anim;
 import dev.xlays.vexel.module.BlockListSetting;
 import dev.xlays.vexel.module.BoolSetting;
 import dev.xlays.vexel.module.Category;
+import dev.xlays.vexel.client.Updater;
 import dev.xlays.vexel.module.Configurable;
 import dev.xlays.vexel.module.ConfigStore;
 import dev.xlays.vexel.module.GuiState;
@@ -87,6 +88,7 @@ public final class ClickGuiScreen extends Screen {
 
     private int tabIndex;
     private boolean dirty = true;
+    private int updaterSeen = -1;
     private int contentHeight;
     private float scroll;
     private float scrollTarget;
@@ -170,6 +172,7 @@ public final class ClickGuiScreen extends Screen {
             }
         } else {
             Tab tab = tabs.get(tabIndex);
+            addUpdateRows(y);
             if (tab.config()) {
                 buildConfig(y);
             } else if (tab.hud()) {
@@ -189,6 +192,30 @@ public final class ClickGuiScreen extends Screen {
             }
         }
         contentHeight = y[0] + 8;
+    }
+
+    private void addUpdateRows(int[] y) {
+        switch (Updater.state()) {
+            case AVAILABLE -> add(y, Kind.BUTTON, "Update available: build " + Updater.remote().build()
+                    + " (you have " + Updater.current() + ")  -  click to download", (Runnable) Updater::download, 22);
+            case DOWNLOADING, CHECKING -> add(y, Kind.INFO, Updater.message(), null, 16);
+            case READY -> add(y, Kind.BUTTON, Updater.message() + "  -  click: update and restart",
+                    (Runnable) () -> Updater.installAndQuit(Minecraft.getInstance()), 22);
+            case FAILED -> add(y, Kind.BUTTON, Updater.message() + "  -  click to retry",
+                    (Runnable) () -> {
+                        if (Updater.remote() != null) {
+                            Updater.download();
+                        } else {
+                            Updater.check(Updater.current());
+                        }
+                    }, 22);
+            default -> {
+                if (tabs.get(tabIndex).config()) {
+                    add(y, Kind.BUTTON, Updater.message().isEmpty() ? "Check for updates" : Updater.message()
+                            + "  -  click to check again", (Runnable) () -> Updater.check(Updater.current()), 22);
+                }
+            }
+        }
     }
 
     private static boolean matches(String name, String description, String q) {
@@ -420,6 +447,10 @@ public final class ClickGuiScreen extends Screen {
             return;
         }
         gui.clamp(width, height);
+        if (updaterSeen != Updater.stamp()) {
+            updaterSeen = Updater.stamp();
+            dirty = true;
+        }
         if (dirty) {
             rebuild();
         }
@@ -470,6 +501,7 @@ public final class ClickGuiScreen extends Screen {
             text(g, ch, cursor, y, theme.color(i / 5.0, time));
             cursor += font.width(ch) + 1;
         }
+        text(g, Updater.current(), cursor + 4, y, DIM);
     }
 
     private void drawSearch(GuiGraphics g, int x, int y, int w, int h, int mx, int my, long time) {

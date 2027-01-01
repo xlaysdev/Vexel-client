@@ -8,6 +8,8 @@ section that matches the pushed tag into the GitHub Release notes.
 ## [Unreleased]
 
 ### Added
+- In-game updater: checks the rolling `latest` GitHub release on start, says so in chat and at the top of the menu, downloads the jar and installs it after the game closes (tries to relaunch with the same command line). The menu title shows the running build.
+- AutoReconnect, AutoSell, Jarona (new Abilities tab, elytra + mace combo) and a scrollable block picker for BlockESP.
 - New ClickGUI: movable, resizable window with open/close animation, search box, category tabs with item icons, animated switches, sliders, dropdowns, text fields, per-module keybind selector (no key bound by default), scrolling, saved position and size.
 - HUD: animated module list (slides in and out, sorted by rendered width), theme gradients (Vexel, Ocean, Sunset, Mint, Rose, Mono, Rainbow), background and shadow options, font choice (default, uniform, illager, or any resource-pack font id), watermark text, and a drag-and-drop HUD editor (positions are saved).
 - New HUD elements: Keystrokes, CPS, Reach Display (measurement only), World Time, Item Counter, Durability.
