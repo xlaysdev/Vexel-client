@@ -69,6 +69,7 @@ import dev.xlays.vexel.module.ConfigStore;
 import dev.xlays.vexel.module.Configurable;
 import dev.xlays.vexel.module.Module;
 import dev.xlays.vexel.module.ModuleManager;
+import dev.xlays.vexel.module.ModuleProfiler;
 import dev.xlays.vexel.module.Projection;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -335,8 +336,13 @@ public final class VexelClient {
                     "[Vexel] Update available: build " + Updater.remote().build() + " (you have " + Updater.current()
                             + "). Open the menu (Right Shift) and press Update."), false);
         }
+        boolean profile = ModuleProfiler.enabled();
         for (ClientModule module : active) {
+            long t0 = profile ? System.nanoTime() : 0L;
             module.onTick(mc);
+            if (profile) {
+                ModuleProfiler.record(module.name(), false, System.nanoTime() - t0);
+            }
         }
     }
 
@@ -346,7 +352,11 @@ public final class VexelClient {
             return;
         }
         renderWorldOverlays(event, mc);
+        long t0 = ModuleProfiler.enabled() ? System.nanoTime() : 0L;
         HudRenderer.render(event.getGuiGraphics(), mc, hud, hudStyle);
+        if (t0 != 0L) {
+            ModuleProfiler.record("(HUD)", true, System.nanoTime() - t0);
+        }
     }
 
     /** World overlays follow the Freecam / Free Look camera when one is active, otherwise first person only. */
@@ -372,8 +382,13 @@ public final class VexelClient {
             return;
         }
         RenderContext context = new RenderContext(event.getGuiGraphics(), mc, projection, partial, width, height);
+        boolean profile = ModuleProfiler.enabled();
         for (ClientModule module : active) {
+            long t0 = profile ? System.nanoTime() : 0L;
             module.onRender(context);
+            if (profile) {
+                ModuleProfiler.record(module.name(), true, System.nanoTime() - t0);
+            }
         }
     }
 

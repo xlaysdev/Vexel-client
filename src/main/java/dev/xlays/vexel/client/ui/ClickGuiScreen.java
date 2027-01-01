@@ -8,6 +8,7 @@ import dev.xlays.vexel.module.BoolSetting;
 import dev.xlays.vexel.module.Category;
 import dev.xlays.vexel.client.Updater;
 import dev.xlays.vexel.module.Configurable;
+import dev.xlays.vexel.module.ModuleProfiler;
 import dev.xlays.vexel.module.ConfigStore;
 import dev.xlays.vexel.module.GuiState;
 import dev.xlays.vexel.module.Json;
@@ -89,6 +90,7 @@ public final class ClickGuiScreen extends Screen {
     private int tabIndex;
     private boolean dirty = true;
     private int updaterSeen = -1;
+    private long profilerRefresh;
     private int contentHeight;
     private float scroll;
     private float scrollTarget;
@@ -278,6 +280,22 @@ public final class ClickGuiScreen extends Screen {
                 say("Could not save: " + e.getMessage());
             }
         }, 22);
+        add(y, Kind.BUTTON, ModuleProfiler.enabled() ? "Profiler: ON (click to stop)" : "Profiler: OFF (click to measure module cost)",
+                (Runnable) () -> {
+                    ModuleProfiler.setEnabled(!ModuleProfiler.enabled());
+                    dirty = true;
+                }, 22);
+        if (ModuleProfiler.enabled()) {
+            add(y, Kind.INFO, "Enable modules, play a bit, reopen this tab. ms per frame (render) / per tick:", null, 16);
+            var top = ModuleProfiler.top(8);
+            if (top.isEmpty()) {
+                add(y, Kind.INFO, "Nothing measured yet.", null, 16);
+            }
+            for (var e : top) {
+                add(y, Kind.INFO, String.format(Locale.ROOT, "%-18s render %.3f ms   tick %.3f ms", e.name(),
+                        e.renderMs(), e.tickMs()), null, 14);
+            }
+        }
         add(y, Kind.BUTTON, "Clear every module keybind", (Runnable) () -> {
             for (Module m : manager.modules()) {
                 m.setKeybind(-1);
@@ -447,6 +465,10 @@ public final class ClickGuiScreen extends Screen {
             return;
         }
         gui.clamp(width, height);
+        if (ModuleProfiler.enabled() && tabs.get(tabIndex).config() && System.currentTimeMillis() - profilerRefresh > 500) {
+            profilerRefresh = System.currentTimeMillis();
+            dirty = true;
+        }
         if (updaterSeen != Updater.stamp()) {
             updaterSeen = Updater.stamp();
             dirty = true;
